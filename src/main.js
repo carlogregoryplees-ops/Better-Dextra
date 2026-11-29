@@ -1,6 +1,6 @@
 import base from "./index.js";
 
-const VERSIE = "2026-11-29-c";
+const VERSIE = "2026-11-29-d";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
