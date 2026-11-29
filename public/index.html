@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#116466">
 <link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dextra">
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Inter:wght@400;500&display=swap">
 <style>
@@ -79,7 +83,7 @@ var T={nl:{Dextra:"Dextra",Nieuws:"Nieuws",Taken:"Taken",Mail:"Mail",Agenda:"Age
 en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",ask:"Ask Dextra…",set:"Settings",save:"Save",lang:"Language",tone:"Style",dry:"Dry",loose:"Personal",theme:"Theme",auto:"Auto",light:"Light",dark:"Dark",agents:"Agents",noag:"No extra agents. Ask Dextra to create one.",dict:"Dictionary",abbr:"Abbreviation",mean:"Meaning",add:"Add",sync:"Sync",notes:"Notes for Claude",copy:"Copy list",brief:"Briefing",gen:"Morning briefing",gen2:"Evening briefing",task:"New task",school:"School",priv:"Private",week:"Week",month:"Month",mailt:"Mail is not connected yet. We will do that together in a later step.",ev:"Title",think:"Dextra is thinking…",att:"Attachment",mem:"Remember",files:"file(s) attached",sr:"Sunrise",ss:"Sunset",newc:"＋ New chat",chats:"Chats",del:"Delete chat?"}};
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null};
-var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null;
+var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
 function el(tag,p,kids){var e=document.createElement(tag);for(var k in (p||{})){if(k==="text")e.textContent=p[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),p[k]);else if(k==="cls")e.className=p[k];else if(p[k]!==null)e.setAttribute(k,p[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
@@ -95,7 +99,7 @@ function fmt(d,tz){return d.toLocaleTimeString(S.lang==="nl"?"nl-BE":"en-GB",{ho
 function theme(){var m=S.theme,d=m==="dark";if(m==="auto"){var s=sun(),n=new Date();d=n<s.rise||n>s.set}document.documentElement.setAttribute("data-t",d?"dark":"light")}
 function greet(){var h=+new Date().toLocaleString("en-GB",{hour:"2-digit",hour12:false,timeZone:"Europe/Brussels"});var nl=h<6?"Goedenacht":h<12?"Goedemorgen":h<18?"Goedemiddag":"Goedenavond",en=h<6?"Good night":h<12?"Good morning":h<18?"Good afternoon":"Good evening";return (S.lang==="nl"?nl:en)+", Carlo."}
 function dn(s){var d=new Date(s);return isNaN(d)?String(s||""):d.toLocaleDateString(S.lang==="nl"?"nl-BE":"en-GB",{weekday:"short",day:"numeric",month:"short"})}
-function ctx(){var td=iso(new Date());return "Today: "+new Date().toLocaleString("en-GB",{timeZone:"Europe/Brussels"})+" (Belgium, "+S.place+"). Open tasks: "+JSON.stringify(S.tasks.filter(function(x){return!x.done}))+". Events: "+JSON.stringify(S.events.filter(function(e){return e.date>=td}).slice(0,25))+". Dictionary: "+JSON.stringify(S.dict)+". Memories: "+JSON.stringify(S.mem)+". Agents: "+JSON.stringify(AG.concat(S.agents))+". Sunrise/sunset today in "+S.place+" (calculated): "+fmt(sun().rise,"Europe/Brussels")+" / "+fmt(sun().set,"Europe/Brussels")+". Weather (source Buienradar, fetched "+(WX.at||"never")+"): "+(WX.weer?JSON.stringify({rapport:WX.weer.rapport,dagen:WX.weer.dagen}):"no data")+". Rain next 2h at "+S.place+": "+(WX.regen?JSON.stringify(WX.regen):"no data")+". News: "+(S.news&&S.news.items&&S.news.items.length?JSON.stringify(S.news.items.map(function(n){return{title:n.title,source:n.source,url:n.url}})):"no data")+". Mail: not connected."}
+function ctx(){var td=iso(new Date());return "Today: "+new Date().toLocaleString("en-GB",{timeZone:"Europe/Brussels"})+" (Belgium, "+S.place+"). Open tasks: "+JSON.stringify(S.tasks.filter(function(x){return!x.done}))+". Events: "+JSON.stringify(S.events.filter(function(e){return e.date>=td}).slice(0,25))+". Dictionary: "+JSON.stringify(S.dict)+". Memories: "+JSON.stringify(S.mem)+". Agents: "+JSON.stringify(AG.concat(S.agents))+". Sunrise/sunset today in "+S.place+" (calculated): "+fmt(sun().rise,"Europe/Brussels")+" / "+fmt(sun().set,"Europe/Brussels")+". Weather (source Buienradar, fetched "+(WX.at||"never")+"): "+(WX.weer?JSON.stringify({summary:WX.weer.rapport&&WX.weer.rapport.summary,now:WX.weer.nu,days:WX.weer.dagen}):"no data")+". Rain next 2h at "+S.place+": "+(WX.regen?JSON.stringify(WX.regen):"no data")+". News: "+(S.news&&S.news.items&&S.news.items.length?JSON.stringify(S.news.items.map(function(n){return{title:n.title,source:n.source,url:n.url}})):"no data")+". Mail: not connected."}
 function persona(){return "You are Dextra, Carlo's personal assistant in the style of Jarvis: sharp, loyal, quick. You understand humour and sarcasm and may use some. "+(S.tone==="dry"?"Tone: dry, concise, deadpan wit, no small talk.":"Tone: personal, loose, warm, playful, a bit chatty.")+" Reply language: "+(S.lang==="nl"?"Dutch (Flemish), formal: address Carlo with u, never je/jij.":"English.")+" Keep answers short and concrete. STRICT: never invent facts, numbers, news, weather, links or sources. Use only the context given here. If data is missing, say so plainly and name the agent that would have to supply it."}
 async function ask(p){return api("/api/chat",{method:"POST",body:JSON.stringify({prompt:p})})}
 function errMsg(e){return e&&e.code==="pin"?"PIN onjuist. / Wrong PIN.":"Er ging iets mis: "+((e&&e.message)||"onbekend")}
@@ -120,10 +124,17 @@ async function send(txt){
   cur=mine;add("a",j.reply||"…",done.join("\n"))
  }catch(e){cur=mine;add("a",errMsg(e))}
  busy=false;render()}
-async function briefing(k){busy=true;render();
- try{var r=await ask(persona()+"\n\nContext: "+ctx()+"\n\nWrite Carlo's "+(k==="e"?"evening briefing: focus on tomorrow (weather, agenda, open tasks)":"morning briefing")+" in at most 8 sentences. Cover in this order: date and sunrise/sunset, weather, agenda for the coming days, open tasks (school and private), news, mail. For every part where the context has no data, say in a short phrase that no data is available yet. Invent nothing. End with one dry or witty remark. Plain text only, no lists.");S.brief={date:iso(new Date()),text:r.text,k:k};save()}catch(e){S.brief={date:iso(new Date()),text:errMsg(e),k:k}}
- busy=false;render()}
-async function loadWx(){try{var a=await Promise.all([api("/api/weer"),api("/api/regen?place="+S.place)]);WX={weer:a[0],regen:a[1].data,at:new Date().toLocaleTimeString("nl-BE"),place:S.place};AG[3].on=true}catch(e){WX={err:(e&&e.message)||"niet bereikbaar"};AG[3].on=false}var i=$("#inp");if(tab==="Dextra"&&!busy&&(!i||!i.value))render()}
+function briefText(k){var nl=S.lang==="nl",td=iso(new Date()),tm=iso(new Date(Date.now()+864e5)),d=(WX.weer&&WX.weer.dagen)||[],nu=WX.weer&&WX.weer.nu,R=function(x){return x==null?"?":Math.round(x)},L=[];
+ function wl(x,lab){var a=R(x.tmin)+(nl?" tot ":" to ")+R(x.tmax)+"\u00b0C",s=x.omschr?lab+" "+x.omschr.toLowerCase()+", "+a:lab+" "+a;if(x.regen!=null)s+=", "+(nl?"regenkans ":"rain ")+x.regen+"%";return s}
+ var hi=k==="e"?(nl?"Goedenavond":"Good evening"):(nl?"Goedemorgen":"Good morning"),wp=[];
+ if(WX.weer){if(k!=="e"){if(nu&&nu.temp!=null)wp.push((nl?"nu ":"now ")+R(nu.temp)+"\u00b0C"+(nu.omschr?", "+nu.omschr.toLowerCase():""));if(d[0])wp.push(wl(d[0],nl?"vandaag":"today"))}if(d[1])wp.push(wl(d[1],nl?"morgen":"tomorrow"))}
+ L.push(hi+" Carlo. "+(wp.length?(nl?"Weer: ":"Weather: ")+wp.join("; ")+".":(nl?"Weer: geen gegevens.":"Weather: no data.")));
+ var day=k==="e"?tm:td,ev=S.events.filter(function(e){return e.date===day}).sort(function(a,b){return(a.time||"").localeCompare(b.time||"")}).map(function(e){return(e.time?e.time+" ":"")+e.title});
+ L.push((k==="e"?(nl?"Morgen: ":"Tomorrow: "):(nl?"Vandaag: ":"Today: "))+(ev.length?ev.join(", ")+".":(nl?"niets gepland.":"nothing planned.")));
+ var tk=S.tasks.filter(function(x){return!x.done}).slice(0,4).map(function(x){return x.title});
+ L.push((nl?"Taken: ":"Tasks: ")+(tk.length?tk.join(", ")+".":(nl?"geen open taken.":"no open tasks.")));
+ return L.join("\n")}
+async function loadWx(){try{var a=await Promise.all([api("/api/weer?place="+S.place),api("/api/regen?place="+S.place)]);WX={weer:a[0],regen:a[1].data,at:new Date().toLocaleTimeString("nl-BE"),place:S.place};AG[3].on=true}catch(e){WX={err:(e&&e.message)||"niet bereikbaar"};AG[3].on=false}var i=$("#inp");if(tab==="Dextra"&&!busy&&(!i||!i.value))render()}
 async function loadNews(){busy=true;render();
  try{var r=await api("/api/nieuws"),it=r.items||[];AG[1].on=true;
   var ans=await ask("Use ONLY these articles. Reply language: "+(S.lang==="nl"?"Dutch":"English")+". Return ONLY JSON: {\"summary\":string (max 5 sentences about these articles),\"words\":[{\"word\":string,\"explanation\":string} x3: difficult economic terms that occur in these articles]}. Never add facts that are not in the articles. Articles: "+JSON.stringify(it.map(function(n){return{title:n.title,summary:n.summary,source:n.source}})));
@@ -141,8 +152,8 @@ function rainChart(d){var wrap=el("div",{style:"margin:12px 0"}),tip=el("div",{c
 function wxCard(){var c=el("div",{cls:"card"},[el("h3",{text:S.lang==="nl"?"Weerbericht en neerslag":"Forecast and rain"})]);
  if(WX.err){c.appendChild(el("p",{cls:"sub",text:"Weer-agent: "+WX.err}));return c}
  if(!WX.weer&&!WX.regen){c.appendChild(el("p",{cls:"sub",text:"…"}));return c}
- if(WX.weer){var r=WX.weer.rapport||{};if(r.summary)c.appendChild(el("p",{text:r.summary,style:"font-weight:500"}));if(r.text)c.appendChild(el("p",{cls:"sub",text:r.text}));
-  var row=el("div",{cls:"row"});(WX.weer.dagen||[]).forEach(function(d){var mn=d.mintemperature!=null?d.mintemperature:d.mintemperatureMin,mxx=d.maxtemperature!=null?d.maxtemperature:d.maxtemperatureMax;row.appendChild(el("div",{cls:"day",style:"min-width:92px;flex:1"},[el("b",{text:dn(d.day||d.dag)}),el("div",{text:(mn!=null?mn:"?")+"° / "+(mxx!=null?mxx:"?")+"°"}),el("div",{cls:"sub",text:"regen "+(d.rainChance!=null?d.rainChance+"%":"?")})]))});c.appendChild(row)}
+ if(WX.weer){var r=WX.weer.rapport||{};if(r.summary)c.appendChild(el("p",{text:r.summary,style:"margin:6px 0 12px"}));if(r.text&&r.text!==r.summary){c.appendChild(el("details",{style:"margin-bottom:10px"},[el("summary",{cls:"sub",text:S.lang==="nl"?"Volledig weerbericht":"Full report",style:"cursor:pointer"}),el("p",{cls:"sub",text:r.text,style:"font-size:13px"})]))}
+  var row=el("div",{cls:"row"});(WX.weer.dagen||[]).forEach(function(d){var mn=d.tmin,mxx=d.tmax;row.appendChild(el("div",{cls:"day",style:"min-width:92px;flex:1"},[el("b",{text:dn(d.day||d.dag)}),el("div",{text:(mn!=null?mn:"?")+"° / "+(mxx!=null?mxx:"?")+"°"}),el("div",{cls:"sub",text:"regen "+(d.regen!=null?d.regen+"%":"?")})]))});c.appendChild(row)}
  if(WX.regen)c.appendChild(rainChart(WX.regen));
  c.appendChild(el("a",{href:"https://www.buienradar.nl/",target:"_blank",rel:"noopener",text:"Bron: Buienradar ↗",style:"color:var(--acc);font-size:13px"}));return c}
 function vWeer(){var w=el("div",{}),sn=sun();
@@ -163,9 +174,8 @@ function vDextra(){var m=msgs(),w=el("div",{cls:"thread"});
   w.appendChild(el("p",{cls:"sub",text:new Date().toLocaleDateString(S.lang==="nl"?"nl-BE":"en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Brussels"})}));
   w.appendChild(composer());
   w.appendChild(el("div",{style:"margin:6px 0 10px"},SUG[S.lang].map(function(s){return el("button",{cls:"ghost",text:s,style:"margin:3px",onclick:function(){send(s)}})})));
-  var has=S.brief&&S.brief.date===iso(new Date());
-  var bc=el("div",{cls:"card"},[el("h3",{text:t("brief")}),el("p",{text:has?S.brief.text:"",cls:has?"":"sub",style:"white-space:pre-wrap"}),el("div",{cls:"row"},[el("button",{cls:"btn s",text:t("gen"),onclick:function(){briefing("m")}}),el("button",{cls:"ghost",text:t("gen2"),onclick:function(){briefing("e")}})])]);
-  var wx=vWeer();w.appendChild(wx);w._tick=wx._tick;w.appendChild(bc);return w}
+  var bc=el("div",{cls:"card"},[el("h3",{text:t("brief")}),el("p",{text:briefText(bk),style:"margin:8px 0 12px;white-space:pre-wrap"}),el("div",{cls:"row"},[toggle([["m",t("gen")],["e",t("gen2")]],bk,function(v){bk=v;render()})])]);
+  var wx=vWeer();w.appendChild(bc);w.appendChild(wx);w._tick=wx._tick;return w}
  var ms=el("div",{cls:"msgs",id:"msgs"},m.map(function(x,i){var d=el("div",{cls:"m "+x.r,text:x.t});if(x.x)d.appendChild(el("small",{cls:"sub",text:x.x}));if(x.r==="a")d.appendChild(el("small",{},[el("button",{cls:"x1",text:"☆ "+t("save"),onclick:function(){S.mem.push((m[i-1]?m[i-1].t+" → ":"")+x.t);S.mem=S.mem.slice(-40);save();this.textContent="★ "+t("mem")}})]));return d}));
  if(busy)ms.appendChild(el("div",{cls:"m a sub dots",text:t("think")}));
  w.appendChild(ms);w.appendChild(composer());return w}
@@ -222,6 +232,7 @@ try{var ls=localStorage.getItem("dextra");if(ls)merge(JSON.parse(ls))}catch(e){}
 theme();render();setInterval(theme,6e4);
 (async function(){try{var r=await api("/api/state");if(r&&r.state){merge(r.state);try{localStorage.setItem("dextra",JSON.stringify(S))}catch(e){}theme();if(!busy&&!msgs().length)render()}}catch(e){}loadWx()})();
 setInterval(loadWx,3e5);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
 </body>
