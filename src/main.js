@@ -1,6 +1,6 @@
 import base from "./index.js";
 
-const VERSIE = "2026-11-29-a";
+const VERSIE = "2026-11-29-b";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -18,7 +18,7 @@ async function weer2(place) {
     if (d < bd) { bd = d; best = s; }
   }
   const nu = best ? { station: best.stationname, temp: best.temperature, omschr: best.weatherdescription || "" } : null;
-  const dagen = (f.fivedayforecast || []).map((d) => ({ day: d.day, tmin: d.mintemperature ?? d.mintemperatureMin ?? null, tmax: d.maxtemperature ?? d.maxtemperatureMax ?? null, regen: d.rainChance ?? null, zon: d.sunChance ?? null, omschr: d.weatherdescription || "" }));
+  const dagen = (f.fivedayforecast || []).map((d) => ({ day: d.day, tmin: d.mintemperature ?? d.mintemperatureMin ?? null, tmax: d.maxtemperature ?? d.maxtemperatureMax ?? null, regen: d.rainChance ?? null, zon: d.sunChance ?? null, omschr: d.weatherdescription || "", mmmin: d.mmRainMin ?? null, mmmax: d.mmRainMax ?? null, wind: d.wind ?? null }));
   return { bron: "Buienradar", nu, rapport: { title: strip(w.title), summary: strip(w.summary), text: strip(w.text) }, dagen };
 }
 

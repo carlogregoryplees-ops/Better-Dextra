@@ -82,7 +82,7 @@ var AG=[{name:"Agenda-agent",job:"beheert de agenda, voegt toe en past aan",on:t
 var T={nl:{Dextra:"Dextra",Nieuws:"Nieuws",Taken:"Taken",Mail:"Mail",Agenda:"Agenda",ask:"Vraag het aan Dextra…",set:"Instellingen",save:"Bewaar",lang:"Taal",tone:"Stijl",dry:"Droog",loose:"Persoonlijk",theme:"Thema",auto:"Auto",light:"Licht",dark:"Donker",agents:"Agents",noag:"Geen extra agents. Vraag Dextra om er een te maken.",dict:"Woordenboek",abbr:"Afkorting",mean:"Betekenis",add:"Toevoegen",sync:"Synchroniseer",notes:"Notities voor Claude",copy:"Kopieer lijst",brief:"Briefing",gen:"Ochtendbriefing",gen2:"Avondbriefing",task:"Nieuwe taak",school:"School",priv:"Privé",week:"Week",month:"Maand",mailt:"Mail is nog niet gekoppeld. Dat doen we samen in een volgende stap.",ev:"Titel",think:"Dextra denkt na…",att:"Bijlage",mem:"Onthouden",files:"bestand(en) toegevoegd",sr:"Zon op",ss:"Zon onder",newc:"＋ Nieuwe chat",chats:"Chats",del:"Chat verwijderen?"},
 en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",ask:"Ask Dextra…",set:"Settings",save:"Save",lang:"Language",tone:"Style",dry:"Dry",loose:"Personal",theme:"Theme",auto:"Auto",light:"Light",dark:"Dark",agents:"Agents",noag:"No extra agents. Ask Dextra to create one.",dict:"Dictionary",abbr:"Abbreviation",mean:"Meaning",add:"Add",sync:"Sync",notes:"Notes for Claude",copy:"Copy list",brief:"Briefing",gen:"Morning briefing",gen2:"Evening briefing",task:"New task",school:"School",priv:"Private",week:"Week",month:"Month",mailt:"Mail is not connected yet. We will do that together in a later step.",ev:"Title",think:"Dextra is thinking…",att:"Attachment",mem:"Remember",files:"file(s) attached",sr:"Sunrise",ss:"Sunset",newc:"＋ New chat",chats:"Chats",del:"Delete chat?"}};
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
-var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null};
+var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag"};
 var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
@@ -144,18 +144,43 @@ async function loadNews(){busy=true;render();
  busy=false;render()}
 function toggle(opts,cur2,fn){return el("div",{cls:"seg"},opts.map(function(o){return el("button",{cls:cur2===o[0]?"on":"",text:o[1],onclick:function(){fn(o[0])}})}))}
 function setv(k,v){S[k]=v;save();theme();render()}
-function rainChart(d){var wrap=el("div",{style:"margin:12px 0"}),tip=el("div",{cls:"sub",text:S.lang==="nl"?"Neerslag komende 2 uur in "+S.place+". Tik of beweeg over de grafiek.":"Rain next 2 hours in "+S.place+". Tap or hover the chart."}),W=480,H=110,mx=Math.max(1,Math.max.apply(null,d.map(function(x){return x.mmh}))),bw=W/d.length,ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg");s.setAttribute("viewBox","0 0 "+W+" "+(H+18));s.style.width="100%";
- d.forEach(function(x,i){var h=Math.max(2,x.mmh/mx*H),r=document.createElementNS(ns,"rect");r.setAttribute("x",i*bw+1);r.setAttribute("y",H-h);r.setAttribute("width",bw-2);r.setAttribute("height",h);r.setAttribute("rx",2);r.setAttribute("style","fill:"+(x.mmh>0?"var(--acc)":"var(--line)"));
-  var f=function(){tip.textContent=x.time+": "+x.mmh+" mm/u"+(x.mmh===0?" (droog)":x.mmh<.5?" (licht)":x.mmh<2.5?" (matig)":" (zwaar)")};r.addEventListener("mouseenter",f);r.addEventListener("click",f);s.appendChild(r);
-  if(i%4===0){var tx=document.createElementNS(ns,"text");tx.setAttribute("x",i*bw);tx.setAttribute("y",H+14);tx.setAttribute("font-size","10");tx.setAttribute("style","fill:var(--mute)");tx.textContent=x.time;s.appendChild(tx)}});
+var LV=[["LICHT",.5],["MATIG",2.5],["ZWAAR",7.5]],YM=8;
+function ry(v,H){return H*(1-Math.sqrt(Math.min(v,YM)/YM))}
+function rcls(v){return v<.1?"droog":v<.5?"miezer":v<2.5?"licht":v<7.5?"matig":"zwaar"}
+function smooth(p,H){var d="M"+p[0][0]+","+p[0][1],cl=function(y){return Math.min(H,Math.max(0,y))};for(var i=0;i<p.length-1;i++){var p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;d+="C"+(p1[0]+(p2[0]-p0[0])/6)+","+cl(p1[1]+(p2[1]-p0[1])/6)+","+(p2[0]-(p3[0]-p1[0])/6)+","+cl(p2[1]-(p3[1]-p1[1])/6)+","+p2[0]+","+p2[1]}return d}
+function rainSum(d){var nl=S.lang==="nl",f=-1,l=d.length-1,i,mx=0;for(i=0;i<d.length;i++){if(d[i].mmh>=.1&&f<0)f=i;mx=Math.max(mx,d[i].mmh)}if(f<0)return nl?"Droog tot "+d[l].time+".":"Dry until "+d[l].time+".";while(l>=0&&d[l].mmh<.1)l--;return (f===0?(nl?"Het regent nu":"Raining now"):(nl?"Regen vanaf ":"Rain from ")+d[f].time)+(l<d.length-1?(nl?", droog vanaf ":", dry from ")+d[l+1].time:(nl?", nog niet droog aan het einde van de voorspelling":""))+" (max "+mx+" mm/u)."}
+function rainChart(d){var W=600,H=150,L=56,n=d.length,bx=function(i){return n>1?i*(W-L)/(n-1):0},ns="http://www.w3.org/2000/svg",wrap=el("div",{style:"margin:10px 0"}),tip=el("div",{cls:"sub",style:"min-height:24px",text:S.lang==="nl"?"Neerslag komende 2 uur in "+S.place+". Tik of beweeg over de grafiek.":"Rain next 2 hours in "+S.place+". Tap or hover the chart."}),s=document.createElementNS(ns,"svg");
+ s.setAttribute("viewBox","0 0 "+W+" "+(H+22));s.style.width="100%";s.style.touchAction="pan-y";
+ function mk(tag,a,txt){var e=document.createElementNS(ns,tag);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;s.appendChild(e);return e}
+ LV.forEach(function(l){var y=ry(l[1],H);mk("line",{x1:0,x2:W-L,y1:y,y2:y,style:"stroke:var(--line);stroke-dasharray:3 4"});mk("text",{x:W-L+6,y:y+4,"font-size":10,style:"fill:var(--mute)"},l[0])});
+ var pts=d.map(function(x,i){return[bx(i),ry(x.mmh,H)]}),ln=smooth(pts,H);
+ mk("path",{d:ln+"L"+bx(n-1)+","+H+"L0,"+H+"Z",style:"fill:var(--acc);fill-opacity:.35"});mk("path",{d:ln,style:"fill:none;stroke:var(--acc);stroke-width:2"});
+ d.forEach(function(x,i){if(/:(00|30)$/.test(x.time)){mk("line",{x1:bx(i),x2:bx(i),y1:H,y2:H+4,style:"stroke:var(--mute)"});mk("text",{x:bx(i),y:H+16,"font-size":10,"text-anchor":"middle",style:"fill:var(--mute)"},x.time)}});
+ mk("line",{x1:0,x2:0,y1:0,y2:H,style:"stroke:var(--acc2);stroke-width:1.5"});mk("text",{x:5,y:12,"font-size":11,style:"fill:var(--acc2)"},"NU");
+ var cu=mk("line",{x1:0,x2:0,y1:0,y2:H,style:"stroke:var(--ink);stroke-opacity:.5;display:none"}),dot=mk("circle",{r:4,cx:0,cy:0,style:"fill:var(--acc);display:none"});
+ function mv(ev){var r=s.getBoundingClientRect(),t0=ev.touches?ev.touches[0]:ev,px=(t0.clientX-r.left)/r.width*W,i=Math.max(0,Math.min(n-1,Math.round(px/((W-L)/Math.max(1,n-1)))));cu.setAttribute("x1",bx(i));cu.setAttribute("x2",bx(i));cu.style.display="";dot.setAttribute("cx",bx(i));dot.setAttribute("cy",pts[i][1]);dot.style.display="";tip.textContent=d[i].time+": "+d[i].mmh+" mm/u ("+rcls(d[i].mmh)+")"}
+ s.addEventListener("mousemove",mv);s.addEventListener("touchmove",mv);s.addEventListener("click",mv);
  wrap.appendChild(s);wrap.appendChild(tip);return wrap}
-function wxCard(){var c=el("div",{cls:"card"},[el("h3",{text:S.lang==="nl"?"Weerbericht en neerslag":"Forecast and rain"})]);
+function ico(d){var r=d.regen||0,z=d.zon||0;return r>=60?"\ud83c\udf27\ufe0f":r>=30?"\ud83c\udf26\ufe0f":z>=60?"\u2600\ufe0f":z>=30?"\u26c5":"\u2601\ufe0f"}
+function wxCard(){var nl=S.lang==="nl",wk=S.wv==="week",c=el("div",{cls:"card"},[el("div",{cls:"top"},[el("h3",{text:nl?"Weer":"Weather"}),toggle([["dag",nl?"Dag":"Day"],["week","Week"]],wk?"week":"dag",function(v){S.wv=v;save();render()})])]);
  if(WX.err){c.appendChild(el("p",{cls:"sub",text:"Weer-agent: "+WX.err}));return c}
- if(!WX.weer&&!WX.regen){c.appendChild(el("p",{cls:"sub",text:"…"}));return c}
- if(WX.weer){var r=WX.weer.rapport||{};if(r.summary)c.appendChild(el("p",{text:r.summary,style:"margin:6px 0 12px"}));if(r.text&&r.text!==r.summary){c.appendChild(el("details",{style:"margin-bottom:10px"},[el("summary",{cls:"sub",text:S.lang==="nl"?"Volledig weerbericht":"Full report",style:"cursor:pointer"}),el("p",{cls:"sub",text:r.text,style:"font-size:13px"})]))}
-  var row=el("div",{cls:"row"});(WX.weer.dagen||[]).forEach(function(d){var mn=d.tmin,mxx=d.tmax;row.appendChild(el("div",{cls:"day",style:"min-width:92px;flex:1"},[el("b",{text:dn(d.day||d.dag)}),el("div",{text:(mn!=null?mn:"?")+"° / "+(mxx!=null?mxx:"?")+"°"}),el("div",{cls:"sub",text:"regen "+(d.regen!=null?d.regen+"%":"?")})]))});c.appendChild(row)}
- if(WX.regen)c.appendChild(rainChart(WX.regen));
- c.appendChild(el("a",{href:"https://www.buienradar.nl/",target:"_blank",rel:"noopener",text:"Bron: Buienradar ↗",style:"color:var(--acc);font-size:13px"}));return c}
+ if(!WX.weer&&!WX.regen){c.appendChild(el("p",{cls:"sub",text:"\u2026"}));return c}
+ var dg=(WX.weer&&WX.weer.dagen)||[],nu=WX.weer&&WX.weer.nu,rg=WX.regen,R=function(x){return x==null?"?":Math.round(x)};
+ if(!wk){
+  var row=el("div",{cls:"row",style:"gap:18px;margin:12px 0 4px;font-size:16px"});
+  if(rg&&rg[0]){row.appendChild(el("span",{text:"\ud83d\udd52 "+rg[0].time}));row.appendChild(el("span",{text:"\ud83d\udca7 "+rg[0].mmh+" mm/u"}))}
+  if(nu&&nu.temp!=null)row.appendChild(el("span",{text:"\ud83c\udf21\ufe0f "+R(nu.temp)+"\u00b0"+(nu.omschr?" "+nu.omschr.toLowerCase():"")}));
+  c.appendChild(row);
+  if(dg[0])c.appendChild(el("p",{cls:"sub",style:"margin:4px 0",text:(nl?"Vandaag ":"Today ")+R(dg[0].tmin)+(nl?" tot ":" to ")+R(dg[0].tmax)+"\u00b0, "+(nl?"regenkans ":"rain ")+(dg[0].regen!=null?dg[0].regen+"%":"?")}));
+  if(rg&&rg.length){c.appendChild(el("p",{style:"margin:8px 0 0;font-weight:500",text:rainSum(rg)}));c.appendChild(rainChart(rg))}
+ }else{
+  var gr=el("div",{cls:"row",style:"margin:12px 0;align-items:stretch"});
+  dg.forEach(function(d){gr.appendChild(el("div",{cls:"day",style:"min-width:104px;flex:1;text-align:center;padding:10px 6px"},[el("b",{text:dn(d.day)}),el("div",{text:ico(d),style:"font-size:28px;margin:4px 0"}),el("div",{style:"font-weight:500",text:R(d.tmax)+"\u00b0 / "+R(d.tmin)+"\u00b0"}),el("div",{cls:"sub",text:(nl?"regen ":"rain ")+(d.regen!=null?d.regen+"%":"?")}),(d.mmmax!=null&&d.mmmax>0)?el("div",{cls:"sub",text:(d.mmmin||0)+"\u2013"+d.mmmax+" mm"}):null,d.omschr?el("div",{cls:"sub",style:"font-size:11px;margin-top:2px",text:d.omschr}):null]))});
+  c.appendChild(gr)}
+ var r=(WX.weer&&WX.weer.rapport)||{};
+ if(r.summary)c.appendChild(el("p",{style:"margin:10px 0 6px",text:r.summary}));
+ if(r.text&&r.text!==r.summary)c.appendChild(el("details",{style:"margin-bottom:10px"},[el("summary",{cls:"sub",text:nl?"Volledig weerbericht":"Full report",style:"cursor:pointer"}),el("p",{cls:"sub",text:r.text,style:"font-size:13px"})]));
+ c.appendChild(el("a",{href:"https://www.buienradar.nl/",target:"_blank",rel:"noopener",text:"Bron: Buienradar \u2197",style:"color:var(--acc);font-size:13px"}));return c}
 function vWeer(){var w=el("div",{}),sn=sun();
  w.appendChild(el("div",{cls:"card"},[el("div",{cls:"row"},[toggle(Object.keys(PL).map(function(k){return[k,k+" "+PL[k][2]]}),S.place,function(v){S.place=v;WX={};save();theme();loadWx();render()})]),el("p",{text:t("sr")+" "+fmt(sn.rise,"Europe/Brussels")+"   "+t("ss")+" "+fmt(sn.set,"Europe/Brussels")})]));
  w.appendChild(wxCard());
