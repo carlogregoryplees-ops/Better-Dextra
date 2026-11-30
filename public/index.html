@@ -147,15 +147,14 @@ function briefText(k){var nl=S.lang==="nl",td=iso(new Date()),tm=iso(new Date(Da
  L.push((k==="e"?(nl?"Morgen: ":"Tomorrow: "):(nl?"Vandaag: ":"Today: "))+(ev.length?ev.join(", ")+".":(nl?"niets gepland.":"nothing planned.")));
  var tk=S.tasks.filter(function(x){return!x.done}).slice(0,4).map(function(x){return x.title});
  L.push((nl?"Taken: ":"Tasks: ")+(tk.length?tk.join(", ")+".":(nl?"geen open taken.":"no open tasks.")));
+ L.push((nl?"Nieuws: ":"News: ")+((S.news&&S.news.items&&S.news.items.length)?S.news.items.length+(nl?" artikels, bijvoorbeeld: ":" articles, e.g. ")+S.news.items[0].title+".":(nl?"nog niet opgehaald.":"not fetched yet.")));
  return L.join("\n")}
 async function loadWx(){try{var a=await Promise.all([api("/api/weer?place="+S.place),api("/api/regen?place="+S.place)]);WX={weer:a[0],regen:a[1].data,at:new Date().toLocaleTimeString("nl-BE"),place:S.place};AG[3].on=true}catch(e){WX={err:(e&&e.message)||"niet bereikbaar"};AG[3].on=false}var i=$("#inp");if(tab==="Dextra"&&!busy&&(!i||!i.value))render()}
-async function loadNews(){busy=true;render();
- try{var r=await api("/api/nieuws"),it=r.items||[];AG[1].on=true;
-  var ans=await ask("Use ONLY these articles. Reply language: "+(S.lang==="nl"?"Dutch":"English")+". Return ONLY JSON: {\"summary\":string (max 5 sentences about these articles),\"words\":[{\"word\":string,\"explanation\":string} x3: difficult economic terms that occur in these articles]}. Never add facts that are not in the articles. Articles: "+JSON.stringify(it.map(function(n){return{title:n.title,summary:n.summary,source:n.source}})));
-  var j;try{j=JSON.parse(ans.text.replace(/```json|```/g,"").trim())}catch(e){j={}}
-  S.news={items:it,summary:j.summary||"",words:j.words||[],at:Date.now()};save()}
- catch(e){AG[1].on=false;S.news={items:[],summary:"Nieuws-agent: "+((e&&e.message)||"niet bereikbaar"),words:[]}}
- busy=false;render()}
+async function loadNews(){return pullNews(true,false)}
+async function pullNews(live,quiet){if(!quiet){busy=true;render()}
+ try{var r=await api("/api/nieuws"+(live?"?live=1":""));AG[1].on=true;S.news={items:r.items||[],summary:r.summary||"",words:r.words||[],at:r.at||Date.now(),datum:r.datum||""};try{localStorage.setItem("dextra",SJ())}catch(e){}}
+ catch(e){AG[1].on=false;if(!quiet)S.news={items:[],summary:"Nieuws-agent: "+((e&&e.message)||"niet bereikbaar"),words:[]}}
+ if(!quiet)busy=false;var i=$("#inp");if(!busy&&(!i||!i.value))render()}
 function toggle(opts,cur2,fn){return el("div",{cls:"seg"},opts.map(function(o){return el("button",{cls:cur2===o[0]?"on":"",text:o[1],onclick:function(){fn(o[0])}})}))}
 function setv(k,v){S[k]=v;save();theme();render()}
 var LV=[["LICHT",.5],["MATIG",2.5],["ZWAAR",7.5]],YM=8;
@@ -203,6 +202,10 @@ function vWeer(){var w=el("div",{}),sn=sun();
  function tick(){var e=$("#ck");if(e)e.textContent=new Date().toLocaleTimeString("nl-BE",{timeZone:S.tz})}tick();w._tick=tick;return w}
 function keepRender(){var i=$("#inp"),v=i?i.value:"";render();var j=$("#inp");if(j){if(v){j.value=v;j.style.height="auto";j.style.height=Math.min(j.scrollHeight,180)+"px"}j.focus()}}
 function toImg(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var M=1280,s=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);var d=c.toDataURL("image/jpeg",.85),s2=Math.min(1,160/Math.max(w,h)),c2=document.createElement("canvas");c2.width=Math.max(1,Math.round(w*s2));c2.height=Math.max(1,Math.round(h*s2));c2.getContext("2d").drawImage(im,0,0,c2.width,c2.height);URL.revokeObjectURL(u);res({mime:"image/jpeg",data:d.split(",")[1],thumb:c2.toDataURL("image/jpeg",.6)})};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("afbeelding niet leesbaar"))};im.src=u})}
+function newsCard(){var nl=S.lang==="nl",c=el("div",{cls:"card"},[el("h3",{text:nl?"Nieuws van vandaag":"News today"})]),it=(S.news&&S.news.items)||[];
+ if(!it.length){c.appendChild(el("p",{cls:"sub",text:nl?"Nog geen nieuws opgehaald.":"No news yet."}));return c}
+ it.slice(0,4).forEach(function(n){c.appendChild(el("div",{style:"padding:6px 0;border-top:1px solid var(--line)"},[el("a",{href:/^https:\/\//.test(n.url)?n.url:"#",target:"_blank",rel:"noopener",text:n.title,style:"color:var(--ink);font-weight:500;text-decoration:none"}),el("div",{cls:"sub",style:"font-size:12px",text:n.source||""})]))});
+ return c}
 function composer(){var inp=el("textarea",{placeholder:t("ask"),id:"inp",rows:"1"}),fi=el("input",{type:"file",multiple:"",style:"display:none",onchange:function(){files=files.concat([].slice.call(this.files));keepRender()}});
  function go(){var v=inp.value.trim();if(!v&&!files.length)return;inp.value="";send(v)}
  inp.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}});
@@ -216,13 +219,13 @@ function vDextra(){var m=msgs(),w=el("div",{cls:"thread"});
   w.appendChild(composer());
   w.appendChild(el("div",{style:"margin:6px 0 10px"},SUG[S.lang].map(function(s){return el("button",{cls:"ghost",text:s,style:"margin:3px",onclick:function(){send(s)}})})));
   var bc=el("div",{cls:"card"},[el("h3",{text:t("brief")}),el("p",{text:briefText(bk),style:"margin:8px 0 12px;white-space:pre-wrap"}),el("div",{cls:"row"},[toggle([["m",t("gen")],["e",t("gen2")]],bk,function(v){bk=v;render()})])]);
-  var wx=vWeer();w.appendChild(bc);w.appendChild(wx);w._tick=wx._tick;return w}
+  var wx=vWeer();w.appendChild(bc);w.appendChild(newsCard());w.appendChild(wx);w._tick=wx._tick;return w}
  var ms=el("div",{cls:"msgs",id:"msgs"},m.map(function(x,i){var d=el("div",{cls:"m "+x.r,text:x.t});if(x.imgs&&x.imgs.length){x.imgs.forEach(function(src){d.insertBefore(el("img",{src:src,style:"max-width:160px;max-height:160px;border-radius:10px;display:block;margin-bottom:6px"}),d.firstChild)})}if(x.x)d.appendChild(el("small",{cls:"sub",text:x.x}));if(x.r==="a")d.appendChild(el("small",{},[el("button",{cls:"x1",text:"☆ "+t("save"),onclick:function(){S.mem.push((m[i-1]?m[i-1].t+" → ":"")+x.t);S.mem=S.mem.slice(-40);save();this.textContent="★ "+t("mem")}})]));return d}));
  if(busy)ms.appendChild(el("div",{cls:"m a sub dots",text:t("think")}));
  w.appendChild(ms);w.appendChild(composer());return w}
-function vNews(){var w=el("div",{cls:"thread"},[el("h1",{text:t("Nieuws")}),el("button",{cls:"btn",text:S.lang==="nl"?"Haal nieuws op":"Fetch news",onclick:loadNews,style:"margin-top:12px"})]);
+function vNews(){var w=el("div",{cls:"thread"},[el("h1",{text:t("Nieuws")}),el("button",{cls:"btn",text:S.lang==="nl"?"Ververs nieuws":"Refresh news",onclick:loadNews,style:"margin-top:12px"})]);
  if(busy)w.appendChild(el("p",{cls:"sub dots",text:t("think")}));
- if(S.news&&S.news.summary)w.appendChild(el("div",{cls:"card"},[el("p",{text:S.news.summary})]));
+ if(S.news&&S.news.at)w.appendChild(el("p",{cls:"sub",style:"margin:8px 0 0;font-size:13px",text:(S.lang==="nl"?"Bijgewerkt ":"Updated ")+new Date(S.news.at).toLocaleString(S.lang==="nl"?"nl-BE":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}));if(S.news&&S.news.summary)w.appendChild(el("div",{cls:"card"},[el("p",{text:S.news.summary})]));
  (S.news&&S.news.words||[]).forEach(function(x){w.appendChild(el("div",{cls:"card"},[el("h3",{text:x.word}),el("p",{text:x.explanation})]))});
  (S.news&&S.news.items||[]).forEach(function(n){w.appendChild(el("div",{cls:"card"},[el("h3",{text:n.title,style:"font-size:17px"}),el("p",{cls:"sub",text:n.summary||""}),el("a",{href:/^https:\/\//.test(n.url)?n.url:"#",target:"_blank",rel:"noopener",text:(n.source||"bron")+" ↗",style:"color:var(--acc)"})]))});
  return w}
@@ -276,8 +279,9 @@ function render(){var nv=$("#nav");nv.textContent="";nv.appendChild(el("div",{cl
  clearInterval(render.i);if(v._tick)render.i=setInterval(v._tick,1000)}
 try{var ls=localStorage.getItem("dextra");if(ls)merge(JSON.parse(ls))}catch(e){}
 theme();render();setInterval(theme,6e4);
-(async function(){try{var r=await api("/api/state");if(r&&r.state){merge(r.state);try{localStorage.setItem("dextra",JSON.stringify(S))}catch(e){}theme();if(!busy&&!msgs().length)render()}}catch(e){}loadWx()})();
+(async function(){try{var r=await api("/api/state");if(r&&r.state){merge(r.state);try{localStorage.setItem("dextra",JSON.stringify(S))}catch(e){}theme();if(!busy&&!msgs().length)render()}}catch(e){}loadWx();pullNews(false,true)})();
 setInterval(loadWx,3e5);
+setInterval(function(){pullNews(false,true)},6e5);
 document.addEventListener("paste",function(e){var it=e.clipboardData&&e.clipboardData.items;if(!it)return;var got=false;for(var i=0;i<it.length;i++){if(it[i].kind==="file"&&it[i].type.indexOf("image/")===0){var f=it[i].getAsFile();if(f){files.push(f);got=true}}}if(got){e.preventDefault();tab="Dextra";keepRender()}});
 document.addEventListener("dragover",function(e){e.preventDefault()});
 document.addEventListener("drop",function(e){e.preventDefault();var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){files=files.concat([].slice.call(fl));tab="Dextra";keepRender()}});

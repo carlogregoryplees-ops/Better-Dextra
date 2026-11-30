@@ -1,6 +1,6 @@
-import base from "./index.js";
+import base, { nieuws } from "./index.js";
 
-const VERSIE = "2026-11-29-e";
+const VERSIE = "2026-11-29-f";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -68,7 +68,35 @@ async function gemini(env, prompt, images) {
   throw new Error("Gemini faalde. " + errs.join(" | "));
 }
 
+
+const brusselsHour = () => +new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Europe/Brussels" });
+const brusselsDate = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
+
+// Haalt artikels op, laat Gemini samenvatten (alleen op basis van die artikels) en bewaart alles in KV.
+async function buildNews(env) {
+  const n = await nieuws();
+  const items = n.items;
+  let summary = "", words = [];
+  if (env.GEMINI_API_KEY) {
+    try {
+      const p = "Gebruik ALLEEN deze artikels. Antwoord in het Nederlands. Geef ALLEEN JSON: {\"summary\": string (maximaal 4 zinnen over deze artikels), \"words\": [{\"word\": string, \"explanation\": string} x3: moeilijke economische begrippen die in deze artikels voorkomen]}. Voeg geen feiten toe die niet in de artikels staan. Artikels: " + JSON.stringify(items.map((i) => ({ title: i.title, summary: i.summary, source: i.source })));
+      const r = await gemini(env, p, []);
+      const j = JSON.parse(r.text.replace(/```json|```/g, "").trim());
+      summary = typeof j.summary === "string" ? j.summary : "";
+      words = Array.isArray(j.words) ? j.words.slice(0, 3) : [];
+    } catch (e) { /* artikels blijven bruikbaar zonder samenvatting */ }
+  }
+  const out = { items, summary, words, bronnen: n.bronnen, at: Date.now(), datum: brusselsDate() };
+  if (env.STATE) await env.STATE.put("news", JSON.stringify(out));
+  return out;
+}
+
 export default {
+  // Cron draait om 04:00 en 05:00 UTC. Alleen de run die in België 06:00 is, doet het werk (zomer- en wintertijd).
+  async scheduled(event, env, ctx) {
+    if (brusselsHour() !== 6) return;
+    ctx.waitUntil(buildNews(env).catch(() => {}));
+  },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname === "/api/status") {
@@ -78,6 +106,19 @@ export default {
       j.versie = VERSIE;
       j.model = MEM.good;
       return J(j);
+    }
+    if (u.pathname === "/api/nieuws") {
+      if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
+      if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
+      try {
+        let out = null;
+        if (env.STATE && u.searchParams.get("live") !== "1") {
+          const s = await env.STATE.get("news");
+          if (s) { out = JSON.parse(s); if (out.datum !== brusselsDate()) out = null; }
+        }
+        if (!out) out = await buildNews(env);
+        return J(out);
+      } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
     }
     if (u.pathname === "/api/weer") {
       if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);

@@ -6,3 +6,7 @@
 • Nieuws-agent: NOS Economie en VRT NWS (gefilterd op economie), altijd met bronlink
 • Chat via de Claude API, beveiligd met een PIN
 • Opslag over toestellen heen via Workers KV
+
+## 29 november 2026
+• Nieuws-agent haalt elke dag om 06:00 (Belgische tijd) artikels op en laat een samenvatting en drie moeilijke woorden maken
+• Beginscherm toont het nieuws van vandaag met links
