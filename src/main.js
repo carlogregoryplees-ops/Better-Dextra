@@ -1,6 +1,6 @@
 import base, { nieuws } from "./index.js";
 
-const VERSIE = "2026-11-29-f";
+const VERSIE = "2026-11-30-a";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -30,7 +30,7 @@ function thinkCfg(m) {
 }
 
 async function call(env, m, prompt, think, images) {
-  const gen = { temperature: 0.4, maxOutputTokens: 2500 };
+  const gen = { temperature: 0.4, maxOutputTokens: 4000 };
   if (think) gen.thinkingConfig = thinkCfg(m);
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: "POST",
@@ -73,20 +73,39 @@ const brusselsHour = () => +new Date().toLocaleString("en-GB", { hour: "2-digit"
 const brusselsDate = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
 
 // Haalt artikels op, laat Gemini samenvatten (alleen op basis van die artikels) en bewaart alles in KV.
+async function articleText(url) {
+  try {
+    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 Better-Dextra" }, cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) return "";
+    const h = (await r.text()).slice(0, 120000);
+    const ps = [...h.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => strip(m[1]).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, " ")).filter((t) => t.length > 60);
+    return ps.join(" ").slice(0, 3500);
+  } catch (e) { return ""; }
+}
+
+// Kiest 5 artikels (om beurten uit elke bron), leest de tekst, en laat Gemini per artikel een samenvatting en 3 begrippen maken.
 async function buildNews(env) {
   const n = await nieuws();
-  const items = n.items;
-  let summary = "", words = [];
+  const bySrc = {};
+  for (const i of n.items) (bySrc[i.source] = bySrc[i.source] || []).push(i);
+  const lists = Object.values(bySrc), chosen = [];
+  for (let k = 0; chosen.length < 5 && k < 5; k++) for (const l of lists) if (l[k] && chosen.length < 5) chosen.push(l[k]);
+  const texts = await Promise.all(chosen.map((i) => articleText(i.url)));
+  let ai = [];
   if (env.GEMINI_API_KEY) {
     try {
-      const p = "Gebruik ALLEEN deze artikels. Antwoord in het Nederlands. Geef ALLEEN JSON: {\"summary\": string (maximaal 4 zinnen over deze artikels), \"words\": [{\"word\": string, \"explanation\": string} x3: moeilijke economische begrippen die in deze artikels voorkomen]}. Voeg geen feiten toe die niet in de artikels staan. Artikels: " + JSON.stringify(items.map((i) => ({ title: i.title, summary: i.summary, source: i.source })));
+      const p = `Je krijgt economische nieuwsartikels als JSON-lijst met id, title en tekst. Geef ALLEEN een JSON-lijst terug, voor elk artikel precies één object: [{"id": number, "summary": string, "words": [{"word": string, "explanation": string}, {"word": string, "explanation": string}, {"word": string, "explanation": string}]}]. Regels: schrijf per artikel een samenvatting van 3 tot 4 zinnen in het Nederlands, alleen op basis van de tekst van dat artikel. Kies per artikel precies 3 moeilijke economische begrippen die bij dat artikel horen (bijvoorbeeld levensduurte, spilindex, ECB-rente) en leg elk begrip uit in één korte zin. Verzin geen feiten of cijfers die niet in de tekst staan. Artikels: ` + JSON.stringify(chosen.map((i, k) => ({ id: k, title: i.title, tekst: texts[k] || i.summary })));
       const r = await gemini(env, p, []);
-      const j = JSON.parse(r.text.replace(/```json|```/g, "").trim());
-      summary = typeof j.summary === "string" ? j.summary : "";
-      words = Array.isArray(j.words) ? j.words.slice(0, 3) : [];
+      const t = r.text;
+      const j = JSON.parse(t.slice(t.indexOf("["), t.lastIndexOf("]") + 1));
+      if (Array.isArray(j)) ai = j;
     } catch (e) { /* artikels blijven bruikbaar zonder samenvatting */ }
   }
-  const out = { items, summary, words, bronnen: n.bronnen, at: Date.now(), datum: brusselsDate() };
+  const items = chosen.map((i, k) => {
+    const a = ai.find((x) => x && x.id === k) || {};
+    return { ...i, teaser: i.summary, summary: typeof a.summary === "string" ? a.summary : "", words: Array.isArray(a.words) ? a.words.slice(0, 3).filter((w) => w && w.word) : [] };
+  });
+  const out = { items, summary: "", words: [], bronnen: n.bronnen, at: Date.now(), datum: brusselsDate() };
   if (env.STATE) await env.STATE.put("news", JSON.stringify(out));
   return out;
 }
