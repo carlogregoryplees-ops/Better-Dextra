@@ -1,6 +1,7 @@
 import base, { nieuws } from "./index.js";
+import { handlePush, tick } from "./push.js";
 
-const VERSIE = "2026-11-30-a";
+const VERSIE = "2026-11-30-b";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -110,14 +111,23 @@ async function buildNews(env) {
   return out;
 }
 
+async function newsJob(env) {
+  const hr = brusselsHour();
+  if (hr < 6 || hr > 8 || !env.STATE) return;
+  const s = await env.STATE.get("news");
+  let d = "";
+  try { d = s ? JSON.parse(s).datum : ""; } catch (e) { /* opnieuw bouwen */ }
+  if (d !== brusselsDate()) await buildNews(env);
+}
+
 export default {
-  // Cron draait om 04:00 en 05:00 UTC. Alleen de run die in België 06:00 is, doet het werk (zomer- en wintertijd).
+  // Cron draait om de 30 minuten. Tussen 06:00 en 09:00 (Belgische tijd) wordt het nieuws van vandaag eenmalig gebouwd, en elke run kijkt of er een heads-up verstuurd moet worden.
   async scheduled(event, env, ctx) {
-    if (brusselsHour() !== 6) return;
-    ctx.waitUntil(buildNews(env).catch(() => {}));
+    ctx.waitUntil(Promise.all([newsJob(env).catch(() => {}), tick(env).catch(() => {})]));
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
+    if (u.pathname.startsWith("/api/push/") || u.pathname === "/api/hu") return handlePush(req, env, u);
     if (u.pathname === "/api/status") {
       const r = await base.fetch(req, env, ctx);
       const j = await r.json();

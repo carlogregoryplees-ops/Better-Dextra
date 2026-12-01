@@ -69,7 +69,7 @@ input:focus,textarea:focus{border-color:var(--acc)}
 .li span{flex:1}.done span{text-decoration:line-through;color:var(--mute)}
 .x1{all:unset;cursor:pointer;color:var(--mute)}
 @media(max-width:700px){body{flex-direction:column-reverse}nav{width:100%;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--line);padding:6px}nav .logo,.hl,.hlabel{display:none}nav button{white-space:nowrap}nav button.new{margin:0}.mob{display:inline-block!important}main{padding:18px 14px;overflow-x:hidden}.day{min-height:48px;padding:3px;cursor:pointer}.day .ev{font-size:10px;padding:0 3px;pointer-events:none}.day.sel{outline:2px solid var(--acc)}.daydet{display:block}.grid{gap:3px}}
-</style>
+.seg{flex-wrap:wrap}</style>
 </head>
 <body>
 <nav id="nav"></nav>
@@ -84,7 +84,45 @@ var AG=[{name:"Agenda-agent",job:"beheert de agenda, voegt toe en past aan",on:t
 var T={nl:{Dextra:"Dextra",Nieuws:"Nieuws",Taken:"Taken",Mail:"Mail",Agenda:"Agenda",ask:"Vraag het aan Dextra…",set:"Instellingen",save:"Bewaar",lang:"Taal",tone:"Stijl",dry:"Droog",loose:"Persoonlijk",theme:"Thema",auto:"Auto",light:"Licht",dark:"Donker",agents:"Agents",noag:"Geen extra agents. Vraag Dextra om er een te maken.",dict:"Woordenboek",abbr:"Afkorting",mean:"Betekenis",add:"Toevoegen",sync:"Synchroniseer",notes:"Notities voor Claude",copy:"Kopieer lijst",brief:"Briefing",gen:"Ochtendbriefing",gen2:"Avondbriefing",task:"Nieuwe taak",school:"School",priv:"Privé",week:"Week",month:"Maand",mailt:"Mail is nog niet gekoppeld. Dat doen we samen in een volgende stap.",ev:"Titel",think:"Dextra denkt na…",att:"Bijlage",mem:"Onthouden",files:"bestand(en) toegevoegd",sr:"Zon op",ss:"Zon onder",newc:"＋ Nieuwe chat",chats:"Chats",del:"Chat verwijderen?"},
 en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",ask:"Ask Dextra…",set:"Settings",save:"Save",lang:"Language",tone:"Style",dry:"Dry",loose:"Personal",theme:"Theme",auto:"Auto",light:"Light",dark:"Dark",agents:"Agents",noag:"No extra agents. Ask Dextra to create one.",dict:"Dictionary",abbr:"Abbreviation",mean:"Meaning",add:"Add",sync:"Sync",notes:"Notes for Claude",copy:"Copy list",brief:"Briefing",gen:"Morning briefing",gen2:"Evening briefing",task:"New task",school:"School",priv:"Private",week:"Week",month:"Month",mailt:"Mail is not connected yet. We will do that together in a later step.",ev:"Title",think:"Dextra is thinking…",att:"Attachment",mem:"Remember",files:"file(s) attached",sr:"Sunrise",ss:"Sunset",newc:"＋ New chat",chats:"Chats",del:"Delete chat?"}};
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
-var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[]};
+var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
+for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
+var CV="2026-11-30-b";
+var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
+var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
+var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. In Dutch you may now and then say 'allez' or 'amai'.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
+var SEED=[
+{title:"Één-tegen-allen",dur:"30 min",size:"leefgroep (±19-20)",age:"11-12",tags:["jeugdbeweging","leefgroep tegen leiding"],rules:"De hele leefgroep speelt tegen de leiding. Samen werken ze een lijst met opdrachten af binnen een tijdslimiet.",note:"Dag 1, 30 minuten."},
+{title:"Homo Universalis",size:"±20",age:"11-12",tags:["afvalspel","rondes"],mat:"pingpongballen (ronde 2)",rules:"10 rondes. Na elke ronde vallen 2 deelnemers af, zonder puntensysteem.\nRonde 2, Paard en ruiter: op signaal stijgt de ruiter af, loopt een ronde, kruipt door de benen van het paard en pakt een pingpongbal. Het duo zonder bal valt af."},
+{title:"Dat is niet eerlijk",tags:["teams","geparkeerd"],rules:"Twee teams: 'met' en 'zonder'. Het team 'met' krijgt bij elk minispel een voorwerp, soms een voordeel, soms niet. Een ronde winnen geeft 5 punten. Klagen dat het niet eerlijk is kost een punt.",note:"Voorlopig geparkeerd. Alternatief gezocht voor het 2u30-blok."},
+{title:"Dikke Berta",tags:["ruige spelen"],note:"Onderdeel van de ruige spelen (2u30-blok). Regels nog in te vullen."},
+{title:"Krokodillengevecht",tags:["ruige spelen","minitoernooi"],note:"Minitoernooi binnen de ruige spelen. Regels nog in te vullen."},
+{title:"4-teamsspel",dur:"90 min",size:"±20",age:"11-12",theme:"4 rijken of 4 stammen",tags:["vaardigheden","namiddag","4 teams"],rules:"Vier teams doen vaardigheidsopdrachten tegen elkaar.",note:"Inkleding: 4 rijken, met 4 stammen als alternatief. Regels nog uit te werken."},
+{title:"Het Gildentoernooi",tags:["geparkeerd"],note:"Concept geparkeerd, nog uit te werken."}
+];
+var EXRX=/exam/i,TSRX=/toets|test|overhoring|proefwerk|exam/i,DNN=["zo","ma","di","wo","do","vr","za"];
+var NEEDC={event:1,recurring:1,memory:1,"delete":1,delete_task:1};
+var home=true,quote=null,selTxt="",SQ="",vq="",vform=null,cmb=[],cres=null,newVer="",vNote="";
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function bd(ts){return new Date(ts).toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"})}
+function holOn(k){var i;for(i=0;i<HOL.length;i++)if(k>=HOL[i][1]&&k<=HOL[i][2])return{n:HOL[i][0],v:1,a:HOL[i][1],e:HOL[i][2]};for(i=0;i<FD.length;i++)if(k>=FD[i][1]&&k<=FD[i][2])return{n:FD[i][0],v:0,a:FD[i][1],e:FD[i][2]};return null}
+function inVac(k){var h=holOn(k||iso(new Date()));return!!(h&&h.v)}
+function upcoming(days){var now=new Date(),td=iso(now),lim=iso(new Date(now.getTime()+days*864e5)),out=[];
+ S.events.forEach(function(e){if(e.date>=td&&e.date<=lim&&TSRX.test(e.title))out.push({t:e.title,date:e.date,k:EXRX.test(e.title)?"ex":"ts"})});
+ S.tasks.forEach(function(x){if(!x.done&&x.due&&x.due<=lim)out.push({t:x.title,date:x.due,k:TSRX.test(x.title)?(EXRX.test(x.title)?"ex":"ts"):"dl"})});
+ var t0=new Date(td+"T12:00:00");out.forEach(function(o){o.n=Math.round((new Date(o.date+"T12:00:00")-t0)/864e5)});
+ out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});return out}
+function effMode(){if(S.mode&&S.mode!=="auto")return S.mode;var u=upcoming(14);if(u.some(function(o){return o.k==="ex"&&o.n>=0}))return"serieus";if(u.some(function(o){return o.k==="ts"&&o.n>=0&&o.n<=5}))return"coach";return"sarcastisch"}
+function modeLabel(){return t("m_"+effMode())+(S.mode==="auto"?" (auto)":"")}
+function openToday(){var d=bd(Date.now()),best=null;S.chats.forEach(function(c){if(c.m&&c.m.length&&bd(c.ts)===d&&(!best||c.ts>best.ts))best=c});if(best)cur=best.id}
+function track(){var n=new Date(),k=iso(n);if(S.lastOpen!==k){S.lastOpen=k;S.opens[k]=n.getHours()*60+n.getMinutes();var ks=Object.keys(S.opens).sort();while(ks.length>21)delete S.opens[ks.shift()];save()}}
+function fixup(){
+ if(!S.ideas)S.ideas=[];if(!S.vault)S.vault=[];if(!S.seeded)S.seeded={};if(!S.opens)S.opens={};if(!S.pn)S.pn=JSON.parse(JSON.stringify(D.pn));
+ (S.notes||[]).forEach(function(n){if(n&&!S.ideas.some(function(i){return i.t===n}))S.ideas.push({id:uid(),t:n,ts:Date.now(),c:false,d:false})});S.notes=[];
+ if(!S.seeded.concert){S.seeded.concert=1;if(!S.events.some(function(e){return e.date==="2027-04-17"&&/concert/i.test(e.title)}))S.events.push({title:"Jaarlijks concert",date:"2027-04-17",time:"",end:"",place:""})}
+ if(!S.seeded.vault){S.seeded.vault=1;SEED.forEach(function(g){if(!S.vault.some(function(v){return v.title===g.title}))S.vault.push(Object.assign({id:uid(),tags:[],mat:"",rules:"",note:"",dur:"",size:"",age:"",theme:"",wip:false,ts:Date.now()},g))})}
+ var lim=Date.now()-7*864e5;S.chats=S.chats.filter(function(c){return c.keep||c.ts>lim});
+ if(["auto","sarcastisch","serieus","coach"].indexOf(S.mode)<0)S.mode="auto"}
+var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:3}};
 var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,selDay=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
@@ -94,7 +132,7 @@ function pin(){var p=localStorage.getItem("dpin");if(!p){p=prompt("PIN voor Dext
 async function api(path,opt){opt=opt||{};opt.headers=Object.assign({"x-pin":pin(),"content-type":"application/json"},opt.headers||{});var r=await fetch(path,opt),j={};try{j=await r.json()}catch(e){}if(r.status===401){localStorage.removeItem("dpin");throw {code:"pin",message:"PIN onjuist"}}if(!r.ok)throw {code:"api",message:j.error||("status "+r.status)};return j}
 function SJ(){return JSON.stringify(S,function(k,v){return k==="imgs"?undefined:v})}
 function save(){S.chats.sort(function(a,b){return b.ts-a.ts});while(S.chats.length>1&&SJ().length>180000)S.chats.pop();try{localStorage.setItem("dextra",SJ())}catch(e){}clearTimeout(timer);timer=setTimeout(function(){api("/api/state",{method:"PUT",body:SJ()}).catch(function(){})},800)}
-function merge(o){for(var k in D)if(o&&o[k]!==undefined)S[k]=o[k];if(S.chat&&S.chat.length){S.chats.push({id:"oud"+Date.now().toString(36),title:"Eerdere chat",ts:Date.now()-1,m:S.chat});S.chat=[]}}
+function merge(o){for(var k in D)if(o&&o[k]!==undefined)S[k]=o[k];if(S.chat&&S.chat.length){S.chats.push({id:"oud"+Date.now().toString(36),title:"Eerdere chat",ts:Date.now()-1,m:S.chat});S.chat=[]}fixup()}
 function curChat(){for(var i=0;i<S.chats.length;i++)if(S.chats[i].id===cur)return S.chats[i];return null}
 function msgs(){var c=curChat();return c?c.m:[]}
 function sun(){var p=PL[S.place],n=new Date(),y0=new Date(n.getFullYear(),0,0),N=Math.floor((n-y0)/864e5),r=Math.PI/180,B=r*360/365*(N-81),dec=23.44*Math.sin(B)*r,eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),c=(Math.sin(-.833*r)-Math.sin(p[0]*r)*Math.sin(dec))/(Math.cos(p[0]*r)*Math.cos(dec)),H=Math.acos(Math.max(-1,Math.min(1,c)))/r,noon=720-4*p[1]-eot,mid=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());return{rise:new Date(mid+(noon-4*H)*6e4),set:new Date(mid+(noon+4*H)*6e4)}}
@@ -102,26 +140,15 @@ function fmt(d,tz){return d.toLocaleTimeString(S.lang==="nl"?"nl-BE":"en-GB",{ho
 function theme(){var m=S.theme,d=m==="dark";if(m==="auto"){var s=sun(),n=new Date();d=n<s.rise||n>s.set}document.documentElement.setAttribute("data-t",d?"dark":"light")}
 function greet(){var h=+new Date().toLocaleString("en-GB",{hour:"2-digit",hour12:false,timeZone:"Europe/Brussels"});var nl=h<6?"Goedenacht":h<12?"Goedemorgen":h<18?"Goedemiddag":"Goedenavond",en=h<6?"Good night":h<12?"Good morning":h<18?"Good afternoon":"Good evening";return (S.lang==="nl"?nl:en)+", Carlo."}
 function dn(s){var d=new Date(s);return isNaN(d)?String(s||""):d.toLocaleDateString(S.lang==="nl"?"nl-BE":"en-GB",{weekday:"short",day:"numeric",month:"short"})}
-function ctx(){var td=iso(new Date());return "Today: "+new Date().toLocaleString("en-GB",{timeZone:"Europe/Brussels"})+" (Belgium, "+S.place+"). Open tasks: "+JSON.stringify(S.tasks.filter(function(x){return!x.done}))+". Events: "+JSON.stringify(S.events.filter(function(e){return e.date>=td}).slice(0,25))+". Recurring weekly events (days: 0=Sunday): "+JSON.stringify(S.rec)+". Dictionary: "+JSON.stringify(S.dict)+". Memories: "+JSON.stringify(S.mem)+". Agents: "+JSON.stringify(AG.concat(S.agents))+". Sunrise/sunset today in "+S.place+" (calculated): "+fmt(sun().rise,"Europe/Brussels")+" / "+fmt(sun().set,"Europe/Brussels")+". Weather (source Buienradar, fetched "+(WX.at||"never")+"): "+(WX.weer?JSON.stringify({summary:WX.weer.rapport&&WX.weer.rapport.summary,now:WX.weer.nu,days:WX.weer.dagen}):"no data")+". Rain next 2h at "+S.place+": "+(WX.regen?JSON.stringify(WX.regen):"no data")+". News: "+(S.news&&S.news.items&&S.news.items.length?JSON.stringify(S.news.items.map(function(n){return{title:n.title,source:n.source,url:n.url}})):"no data")+". Mail: not connected."}
-function persona(){return "You are Dextra, Carlo's personal assistant in the style of Jarvis: sharp, loyal, quick. You understand humour and sarcasm and may use some. "+(S.tone==="dry"?"Tone: dry, concise, deadpan wit, no small talk.":"Tone: personal, loose, warm, playful, a bit chatty.")+" Reply language: "+(S.lang==="nl"?"Dutch (Flemish), formal: address Carlo with u, never je/jij.":"English.")+" Keep answers short and concrete. STRICT: never invent facts, numbers, news, weather, links or sources. Use only the context given here. If data is missing, say so plainly and name the agent that would have to supply it."}
+function ctx(){var td=iso(new Date());return "Today: "+new Date().toLocaleString("en-GB",{timeZone:"Europe/Brussels"})+" (Belgium, "+S.place+"). Open tasks: "+JSON.stringify(S.tasks.filter(function(x){return!x.done}))+". Events: "+JSON.stringify(S.events.filter(function(e){return e.date>=td}).slice(0,25))+". Recurring weekly events (days: 0=Sunday): "+JSON.stringify(S.rec)+". Dictionary: "+JSON.stringify(S.dict)+". Memories: "+JSON.stringify(S.mem)+". Agents: "+JSON.stringify(AG.concat(S.agents))+". Sunrise/sunset today in "+S.place+" (calculated): "+fmt(sun().rise,"Europe/Brussels")+" / "+fmt(sun().set,"Europe/Brussels")+". Weather (source Buienradar, fetched "+(WX.at||"never")+"): "+(WX.weer?JSON.stringify({summary:WX.weer.rapport&&WX.weer.rapport.summary,now:WX.weer.nu,days:WX.weer.dagen}):"no data")+". Rain next 2h at "+S.place+": "+(WX.regen?JSON.stringify(WX.regen):"no data")+". News: "+(S.news&&S.news.items&&S.news.items.length?JSON.stringify(S.news.items.map(function(n){return{title:n.title,source:n.source,url:n.url}})):"no data")+". Mail: not connected. Upcoming tests, exams and deadlines (next 14 days, n = days from today): "+JSON.stringify(upcoming(14))+". "+(holOn(iso(new Date()))?"Today is a day off: "+holOn(iso(new Date())).n+". ":"")+"School holidays: "+JSON.stringify(HOL)+". Ideas Carlo noted for Dextra: "+JSON.stringify(S.ideas.filter(function(i){return!i.d}).map(function(i){return i.t}))+"."}
+function persona(){return "You are Dextra, Carlo's personal assistant in the style of Jarvis: sharp, loyal, quick. You understand humour and sarcasm and may use some. "+MODEP[effMode()]+(inVac()?" Today is a school holiday: do not push school work, support Carlo's own projects.":"")+" Reply language: "+(S.lang==="nl"?"Dutch (Flemish), formal: address Carlo with u, never je/jij.":"English.")+" Keep answers short and concrete. STRICT: never invent facts, numbers, news, weather, links or sources. Use only the context given here. If data is missing, say so plainly and name the agent that would have to supply it."}
 async function ask(p,imgs){return api("/api/chat",{method:"POST",body:JSON.stringify({prompt:p,images:(imgs||[]).map(function(x){return{mime:x.mime,data:x.data}})})})}
 function errMsg(e){return e&&e.code==="pin"?"PIN onjuist. / Wrong PIN.":"Er ging iets mis: "+((e&&e.message)||"onbekend")}
-function add(role,text,extra,imgs){var c=curChat();if(!c){c={id:Date.now().toString(36),title:"",ts:Date.now(),m:[]};S.chats.unshift(c);cur=c.id}if(!c.title&&role==="u")c.title=(text||"Bijlage").slice(0,40);c.ts=Date.now();c.m.push({r:role,t:text,x:extra||"",imgs:imgs||null});if(c.m.length>80)c.m=c.m.slice(-80);save()}
-function newChat(){cur=null;tab="Dextra";files=[];render();var i=$("#inp");if(i)i.focus()}
-async function send(txt){
- if(busy||(!txt&&!files.length))return;
- busy=true;var names=files.map(function(f){return f.name}),parts=[],imgs=[];
- for(var i=0;i<files.length;i++){var f=files[i];if(f.type.indexOf("image/")===0){if(imgs.length<4){try{imgs.push(await toImg(f))}catch(e){parts.push("[Image "+f.name+" could not be read]")}}}else if(f.size<2e5){try{parts.push("[File "+f.name+"]\n"+(await f.text()).slice(0,8000))}catch(e){}}else parts.push("[File "+f.name+" too large to read]")}
- add("u",txt||"",names.length?"+ "+names.join(", "):"",imgs.map(function(x){return x.thumb}));files=[];render();
- var hist=msgs().slice(-9,-1).map(function(m){return(m.r==="u"?"Carlo: ":"Dextra: ")+m.t}).join("\n");
- var prompt=persona()+"\n\nContext: "+ctx()+"\n\nHistory:\n"+hist+"\n\nCarlo: "+(txt||"(see attachments)")+"\n"+parts.join("\n")+(imgs.length?"\n[Carlo attached "+imgs.length+" image(s) to this message. Look at them and answer from what you actually see; do not guess details you cannot read.]":"")+"\n\nRespond ONLY with JSON: {\"reply\":string,\"actions\":[...]}. Allowed actions: {\"type\":\"event\",\"title\":string,\"date\":\"YYYY-MM-DD\",\"time\":\"HH:MM or empty\"}, {\"type\":\"task\",\"title\":string,\"kind\":\"school|private\"}, {\"type\":\"dict\",\"abbr\":string,\"meaning\":string}, {\"type\":\"agent\",\"name\":string,\"job\":string}. Event actions may also contain 'end' (HH:MM) and 'place'. Also allowed: {'type':'recurring','title':string,'days':[numbers, 0=Sunday 1=Monday 2=Tuesday 3=Wednesday 4=Thursday 5=Friday 6=Saturday],'time':'HH:MM or empty','end':'HH:MM or empty','place':string,'from':'YYYY-MM-DD or empty'} and {'type':'memory','text':string}. {'type':'delete','match':string (a distinctive part of the title),'date':'YYYY-MM-DD or empty','series':true only if the whole weekly series must go,'all':true only if Carlo says all} removes an agenda item, and {'type':'delete_task','match':string} removes a task. When Carlo asks to remove or cancel something, ALWAYS use these actions. Output valid JSON with double quotes. When Carlo lists several appointments, return one action for EACH. For weekly habits ('elke zondag', 'every Monday') ALWAYS use type recurring: this is fully supported, never say it is impossible. If no time is given, leave time empty and still add it. Facts about Carlo's life, band or people use type memory. Use actions only when Carlo asks for it or defines an abbreviation. Resolve relative dates from today.";
- var mine=cur;
- try{
-  var r=await ask(prompt,imgs),tx=(r.text||"").replace(/```json|```/g,"").trim(),j;
-  try{j=JSON.parse(tx)}catch(e){j={reply:tx,actions:[]}}
-  var done=[];(j.actions||[]).forEach(function(a){
+function add(role,text,extra,imgs,pend){var c=curChat();if(!c){c={id:Date.now().toString(36),title:"",ts:Date.now(),m:[]};S.chats.unshift(c);cur=c.id}if(!c.title&&role==="u")c.title=(text||"Bijlage").slice(0,40);c.ts=Date.now();c.m.push({r:role,t:text,x:extra||"",imgs:imgs||null,p:pend&&pend.length?pend:null,ps:pend&&pend.length?"open":""});if(c.m.length>80)c.m=c.m.slice(-80);save()}
+function newChat(){cur=null;home=true;quote=null;tab="Dextra";files=[];render();var i=$("#inp");if(i)i.focus()}
+function applyAct(a,done){
    if(a.type==="event"&&a.title&&a.date){S.events.push({title:a.title,date:a.date,time:a.time||"",end:a.end||"",place:a.place||""});done.push("+ "+t("Agenda")+": "+a.title)}
-   if(a.type==="task"&&a.title){S.tasks.push({title:a.title,kind:a.kind==="school"?"school":"private",done:false});done.push("+ "+t("Taken")+": "+a.title)}
+   if(a.type==="task"&&a.title){S.tasks.push({title:a.title,kind:a.kind==="school"?"school":"private",done:false,due:/^\d{4}-\d\d-\d\d$/.test(a.due||"")?a.due:""});done.push("+ "+t("Taken")+": "+a.title)}
    if(a.type==="dict"&&a.abbr){S.dict.push({a:a.abbr,m:a.meaning||""});done.push("+ "+a.abbr)}
    if(a.type==="recurring"&&a.title&&a.days&&a.days.length){var dd=a.days.map(function(x){return typeof x==="number"?x:(DAYN[String(x).toLowerCase()]!=null?DAYN[String(x).toLowerCase()]:Number(x))}).filter(function(x){return x>=0&&x<=6});if(dd.length){S.rec.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:a.title,days:dd,time:a.time||"",end:a.end||"",place:a.place||"",from:a.from||""});done.push("+ "+t("Agenda")+": "+a.title+(S.lang==="nl"?" (wekelijks)":" (weekly)"))}}
    if(a.type==="memory"&&a.text){S.mem.push(a.text);S.mem=S.mem.slice(-40);done.push("+ "+(S.lang==="nl"?"onthouden: ":"remembered: ")+a.text.slice(0,50))}
@@ -134,8 +161,28 @@ async function send(txt){
     else done.push("? "+(nl2?"niets gevonden voor ":"nothing found for ")+a.match)}
    if(a.type==="delete_task"&&a.match){var q2=String(a.match).toLowerCase(),tf=S.tasks.filter(function(x){return x.title.toLowerCase().indexOf(q2)>=0});
     if(tf.length===1){S.tasks=S.tasks.filter(function(x){return x!==tf[0]});done.push((S.lang==="nl"?"verwijderd: ":"removed: ")+tf[0].title)}else if(tf.length>1)done.push("? "+(S.lang==="nl"?"meerdere taken gevonden: ":"several tasks found: ")+tf.map(function(x){return x.title}).join(", "));else done.push("? "+(S.lang==="nl"?"geen taak gevonden voor ":"no task found for ")+a.match)}
-   if(a.type==="agent"&&a.name){S.agents.push({name:a.name,job:a.job||""});done.push("+ agent: "+a.name)}});
-  cur=mine;add("a",j.reply||"…",done.join("\n"))
+   if(a.type==="agent"&&a.name){S.agents.push({name:a.name,job:a.job||""});done.push("+ agent: "+a.name)}}
+function actLabel(a){var nl=S.lang==="nl";
+ if(a.type==="event")return(nl?"Agenda: ":"Calendar: ")+a.title+" ("+a.date+(a.time?" "+a.time+(a.end?"-"+a.end:""):"")+(a.place?", "+a.place:"")+")";
+ if(a.type==="recurring")return(nl?"Wekelijks: ":"Weekly: ")+a.title+" ("+(a.days||[]).map(function(x){return typeof x==="number"?DNN[x]:x}).join(", ")+(a.time?" "+a.time+(a.end?"-"+a.end:""):"")+")";
+ if(a.type==="memory")return(nl?"Onthouden: ":"Remember: ")+a.text;
+ if(a.type==="delete")return(nl?"Verwijderen: ":"Remove: ")+a.match+(a.date?" ("+a.date+")":"")+(a.series?(nl?", hele reeks":", whole series"):"");
+ if(a.type==="delete_task")return(nl?"Taak verwijderen: ":"Remove task: ")+a.match;return String(a.type)}
+function pj(t0){var x=(t0||"").replace(/```json|```/g,"").trim(),i=x.indexOf("{"),j=x.lastIndexOf("}");if(i<0||j<i)throw new Error("geen geldig antwoord");return JSON.parse(x.slice(i,j+1))}
+function rtxt(x){return Array.isArray(x)?x.join("\n"):String(x||"")}
+async function send(txt){
+ if(busy||(!txt&&!files.length))return;
+ busy=true;var names=files.map(function(f){return f.name}),parts=[],imgs=[];
+ for(var i=0;i<files.length;i++){var f=files[i];if(f.type.indexOf("image/")===0){if(imgs.length<4){try{imgs.push(await toImg(f))}catch(e){parts.push("[Image "+f.name+" could not be read]")}}}else if(f.size<2e5){try{parts.push("[File "+f.name+"]\n"+(await f.text()).slice(0,8000))}catch(e){}}else parts.push("[File "+f.name+" too large to read]")}
+ var qt=quote;quote=null;home=false;add("u",txt||"",names.length?"+ "+names.join(", "):"",imgs.map(function(x){return x.thumb}));if(qt){var lm=msgs();lm[lm.length-1].q=qt}files=[];render();
+ var hist=msgs().slice(-9,-1).map(function(m){return(m.r==="u"?"Carlo: ":"Dextra: ")+m.t}).join("\n");
+ var prompt=persona()+"\n\nContext: "+ctx()+"\n\nHistory:\n"+hist+(qt?"\n\nCarlo is replying to this earlier text: «"+qt+"»":"")+"\n\nCarlo: "+(txt||"(see attachments)")+"\n"+parts.join("\n")+(imgs.length?"\n[Carlo attached "+imgs.length+" image(s) to this message. Look at them and answer from what you actually see; do not guess details you cannot read.]":"")+"\n\nRespond ONLY with JSON: {\"reply\":string,\"actions\":[...]}. Allowed actions: {\"type\":\"event\",\"title\":string,\"date\":\"YYYY-MM-DD\",\"time\":\"HH:MM or empty\"}, {\"type\":\"task\",\"title\":string,\"kind\":\"school|private\",\"due\":\"YYYY-MM-DD or empty\"}, {\"type\":\"dict\",\"abbr\":string,\"meaning\":string}, {\"type\":\"agent\",\"name\":string,\"job\":string}. Event actions may also contain 'end' (HH:MM) and 'place'. Also allowed: {'type':'recurring','title':string,'days':[numbers, 0=Sunday 1=Monday 2=Tuesday 3=Wednesday 4=Thursday 5=Friday 6=Saturday],'time':'HH:MM or empty','end':'HH:MM or empty','place':string,'from':'YYYY-MM-DD or empty'} and {'type':'memory','text':string}. {'type':'delete','match':string (a distinctive part of the title),'date':'YYYY-MM-DD or empty','series':true only if the whole weekly series must go,'all':true only if Carlo says all} removes an agenda item, and {'type':'delete_task','match':string} removes a task. When Carlo asks to remove or cancel something, ALWAYS use these actions. Output valid JSON with double quotes. When Carlo lists several appointments, return one action for EACH. For weekly habits ('elke zondag', 'every Monday') ALWAYS use type recurring: this is fully supported, never say it is impossible. If no time is given, leave time empty and still add it. Facts about Carlo's life, band or people use type memory. Use actions only when Carlo asks for it or defines an abbreviation. Resolve relative dates from today. Actions of type event, recurring, memory, delete and delete_task are first shown to Carlo for confirmation, so phrase the reply as a proposal (for example: Zal ik dit toevoegen?) and never as already done. If a task has a deadline, a test or an exam, include its date in due.";
+ var mine=cur;
+ try{
+  var r=await ask(prompt,imgs),tx=(r.text||"").replace(/```json|```/g,"").trim(),j;
+  try{j=JSON.parse(tx)}catch(e){j={reply:tx,actions:[]}}
+  var done=[],pend=[];(j.actions||[]).forEach(function(a){if(NEEDC[a.type])pend.push(a);else applyAct(a,done)});
+  cur=mine;add("a",j.reply||"…",done.join("\n"),null,pend)
  }catch(e){cur=mine;add("a",errMsg(e))}
  busy=false;render()}
 function briefText(k){var nl=S.lang==="nl",td=iso(new Date()),tm=iso(new Date(Date.now()+864e5)),d=(WX.weer&&WX.weer.dagen)||[],nu=WX.weer&&WX.weer.nu,R=function(x){return x==null?"?":Math.round(x)},L=[];
@@ -211,18 +258,143 @@ function composer(){var inp=el("textarea",{placeholder:t("ask"),id:"inp",rows:"1
  inp.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}});
  inp.addEventListener("input",function(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,180)+"px"});
  var c=el("div",{cls:"cmp"},[el("div",{cls:"compose"},[el("button",{cls:"x1",text:"＋",title:t("att"),style:"font-size:22px;padding-bottom:4px",onclick:function(){fi.click()}}),inp,fi,el("button",{cls:"round",text:"↑",onclick:go})])]);
- if(files.length){var pr=el("div",{cls:"row",style:"margin:0 0 8px"});files.forEach(function(f,i){var isI=f.type.indexOf("image/")===0;pr.appendChild(el("div",{style:"display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--panel)"},[isI?el("img",{src:URL.createObjectURL(f),style:"width:44px;height:44px;object-fit:cover;border-radius:6px"}):el("span",{text:f.name,style:"font-size:13px"}),el("button",{cls:"x1",text:"\u2715",onclick:function(){files.splice(i,1);keepRender()}})]))});c.insertBefore(pr,c.firstChild)}return c}
+ if(files.length){var pr=el("div",{cls:"row",style:"margin:0 0 8px"});files.forEach(function(f,i){var isI=f.type.indexOf("image/")===0;pr.appendChild(el("div",{style:"display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--panel)"},[isI?el("img",{src:URL.createObjectURL(f),style:"width:44px;height:44px;object-fit:cover;border-radius:6px"}):el("span",{text:f.name,style:"font-size:13px"}),el("button",{cls:"x1",text:"\u2715",onclick:function(){files.splice(i,1);keepRender()}})]))});c.insertBefore(pr,c.firstChild)}if(quote){c.insertBefore(el("div",{cls:"row",style:"margin:0 0 8px;font-size:13px"},[el("span",{cls:"sub",text:"↩ "+quote.slice(0,120)}),el("button",{cls:"x1",text:"✕",onclick:function(){quote=null;keepRender()}})]),c.firstChild)}return c}
+function projects(){var L=[];S.ideas.forEach(function(i){if(i.c&&!i.d)L.push(i.t)});S.vault.forEach(function(g){if(g.wip)L.push(g.title)});S.tasks.forEach(function(x){if(!x.done&&x.kind==="private")L.push(x.title)});return L}
+function headsCard(){var nl=S.lang==="nl",u=upcoming(7),tm=iso(new Date(Date.now()+864e5)),te=evOn(tm).filter(function(e){return!TSRX.test(e.title)}).slice(0,3);
+ if(!u.length&&!te.length)return null;
+ var c=el("div",{cls:"card"},[el("h3",{text:nl?"Let op":"Heads-up"})]),kn={ex:nl?"Examen":"Exam",ts:nl?"Toets":"Test",dl:"Deadline"};
+ u.slice(0,6).forEach(function(o){var w=o.n<0?(nl?"te laat sinds ":"overdue since ")+dn(o.date):o.n===0?(nl?"vandaag":"today"):o.n===1?(nl?"morgen":"tomorrow"):(nl?"over "+o.n+" dagen":"in "+o.n+" days");c.appendChild(el("div",{cls:"li"},[el("span",{text:kn[o.k]+": "+o.t}),el("span",{cls:"sub",text:w})]))});
+ te.forEach(function(e){c.appendChild(el("div",{cls:"li"},[el("span",{text:(e.time?e.time+" ":"")+e.title}),el("span",{cls:"sub",text:nl?"morgen":"tomorrow"})]))});
+ return c}
+function vacCard(){var nl=S.lang==="nl",td=iso(new Date()),h=holOn(td);if(!h||!h.v)return null;
+ var c=el("div",{cls:"card"},[el("h3",{text:h.n}),el("p",{cls:"sub",style:"margin:6px 0",text:(nl?"Vakantie tot en met ":"Holiday until ")+dn(h.e)+"."})]);
+ if(h.a===td){var pr=projects();c.appendChild(el("p",{style:"margin:8px 0",text:nl?"De vakantie is begonnen. Wat wilt u deze dagen doen of afwerken?":"The holiday has started. What do you want to do or finish these days?"}));
+  if(pr.length)c.appendChild(el("p",{cls:"sub",style:"margin:4px 0 8px",text:(nl?"Op uw lijst: ":"On your list: ")+pr.slice(0,6).join(", ")+"."}));
+  c.appendChild(el("button",{cls:"btn",text:nl?"Plan de vakantie met Dextra":"Plan the holiday with Dextra",onclick:function(){send(nl?"De vakantie is begonnen. Help mij een plan te maken voor deze dagen, met mijn projecten, ideeën en taken.":"The holiday has started. Help me plan these days with my projects, ideas and tasks.")}}))}
+ return c}
+function leftCard(){var nl=S.lang==="nl",wd=new Date().getDay();if(!(wd===0||wd===6||inVac()))return null;var L=projects();if(!L.length)return null;var c=el("div",{cls:"card"},[el("h3",{text:nl?"Wat liet u liggen?":"What did you leave unfinished?"})]);L.slice(0,8).forEach(function(x){c.appendChild(el("div",{cls:"li"},[el("span",{text:x})]))});return c}
+function ideasCard(){var nl=S.lang==="nl",open=S.ideas.filter(function(i){return!i.d}),wd=new Date().getDay(),wk=wd===0||wd===6||inVac();
+ var c=el("div",{cls:"card"},[el("div",{cls:"top"},[el("h3",{text:t("ideas")}),el("span",{cls:"sub",text:String(open.length)})])]);
+ if(wk&&open.length)c.appendChild(el("p",{cls:"sub",style:"margin:6px 0",text:nl?"Vink aan wat Claude mag bouwen.":"Tick what Claude may build."}));
+ var inp=el("input",{placeholder:nl?"Een idee voor Dextra…":"An idea for Dextra…",style:"flex:1;min-width:0"});
+ function go(){var v=inp.value.trim();if(!v)return;S.ideas.push({id:uid(),t:v,ts:Date.now(),c:false,d:false});save();render()}
+ inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();go()}});
+ c.appendChild(el("div",{cls:"row",style:"margin:8px 0"},[inp,el("button",{cls:"btn",text:t("add"),onclick:go})]));
+ open.slice(0,12).forEach(function(i){var cb=el("input",{type:"checkbox",onchange:function(){i.c=cb.checked;save()}});cb.checked=!!i.c;c.appendChild(el("div",{cls:"li"},[cb,el("span",{text:i.t}),el("button",{cls:"x1",text:"✕",onclick:function(){S.ideas=S.ideas.filter(function(x){return x!==i});save();render()}})]))});
+ var ch=open.filter(function(i){return i.c});
+ if(ch.length)c.appendChild(el("div",{cls:"row",style:"margin-top:10px"},[el("button",{cls:"ghost",text:nl?"Kopieer gekozen":"Copy chosen",onclick:function(){var s=(nl?"Claude, bouw dit in Dextra:\n":"Claude, build this in Dextra:\n")+ch.map(function(i,n){return(n+1)+". "+i.t}).join("\n");try{navigator.clipboard.writeText(s)}catch(e){}}}),el("button",{cls:"ghost",text:nl?"Markeer als gedaan":"Mark done",onclick:function(){ch.forEach(function(i){i.d=true});save();render()}})]));
+ return c}
+function gameFields(g){return[g.title,g.theme,(g.tags||[]).join(" "),g.rules,g.mat,g.note,g.dur].join(" ").toLowerCase()}
+function formCard(){var f=vform,nl=S.lang==="nl",box=el("div",{cls:"card",style:"margin:10px 0"}),F={};
+ [["title",nl?"Titel":"Title"],["dur",nl?"Duur":"Duration"],["size",nl?"Groepsgrootte":"Group size"],["age",nl?"Leeftijd":"Age"],["theme",nl?"Thema":"Theme"],["tags",nl?"Tags (met komma's)":"Tags (comma separated)"],["mat",nl?"Materiaal":"Materials"]].forEach(function(r){var i=el("input",{placeholder:r[1],style:"width:100%;margin:3px 0"});i.value=r[0]==="tags"?(f.tags||[]).join(", "):(f[r[0]]||"");F[r[0]]=i;box.appendChild(i)});
+ var ru=el("textarea",{placeholder:nl?"Regels":"Rules",rows:"5",style:"width:100%;margin:3px 0"}),no=el("input",{placeholder:nl?"Notitie":"Note",style:"width:100%;margin:3px 0"});ru.value=f.rules||"";no.value=f.note||"";box.appendChild(ru);box.appendChild(no);
+ box.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("button",{cls:"btn",text:t("save"),onclick:function(){var g={id:f.id||uid(),title:F.title.value.trim(),dur:F.dur.value.trim(),size:F.size.value.trim(),age:F.age.value.trim(),theme:F.theme.value.trim(),tags:F.tags.value.split(",").map(function(x){return x.trim()}).filter(Boolean),mat:F.mat.value.trim(),rules:ru.value.trim(),note:no.value.trim(),wip:!!f.wip,ts:f.ts||Date.now()};if(!g.title)return;var ix=-1;S.vault.forEach(function(x,i){if(x.id===g.id)ix=i});if(ix>=0)S.vault[ix]=g;else S.vault.unshift(g);vform=null;vNote="";save();render()}}),el("button",{cls:"ghost",text:nl?"Annuleer":"Cancel",onclick:function(){vform=null;vNote="";render()}})]));return box}
+function resCard(){var nl=S.lang==="nl",b=el("div",{cls:"card",style:"margin:10px 0 0"});
+ if(cres.busy){b.appendChild(el("p",{cls:"sub dots",text:t("think")}));return b}
+ if(cres.err){b.appendChild(el("p",{text:cres.err}));return b}
+ var g=cres.game;b.appendChild(el("h3",{text:g.title||"Nieuw spel",style:"font-size:17px"}));
+ b.appendChild(el("p",{cls:"sub",style:"margin:4px 0",text:[g.dur,g.size,g.age,g.theme].filter(Boolean).join(" · ")}));
+ b.appendChild(el("p",{style:"white-space:pre-wrap;margin:6px 0",text:rtxt(g.rules)}));
+ if(g.mat)b.appendChild(el("p",{cls:"sub",text:(nl?"Materiaal: ":"Materials: ")+rtxt(g.mat)}));
+ if(g.note)b.appendChild(el("p",{cls:"sub",text:(nl?"Variant: ":"Variant: ")+rtxt(g.note)}));
+ b.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("button",{cls:"btn",text:nl?"Bewaar in kluis":"Save to vault",onclick:function(){S.vault.unshift({id:uid(),title:g.title||"Nieuw spel",dur:g.dur||"",size:g.size||"",age:g.age||"",theme:g.theme||"",tags:(Array.isArray(g.tags)?g.tags:[]).concat(["gecombineerd"]),mat:rtxt(g.mat),rules:rtxt(g.rules),note:rtxt(g.note),wip:true,ts:Date.now()});cres=null;cmb=[];save();render()}}),el("button",{cls:"ghost",text:nl?"Weg ermee":"Discard",onclick:function(){cres=null;render()}})]));return b}
+async function combine(wish){var sel=S.vault.filter(function(g){return cmb.indexOf(g.id)>=0});cres={busy:true};render();
+ var p="You help Carlo design games for children's holiday camps (Kazou, Flanders, ages 11-12, groups of about 20). Combine the following existing games into ONE new, cohesive game, not a list of both. Use only what is given about the source games and do not invent facts about them. Wish: "+(wish||"none")+". Source games: "+JSON.stringify(sel.map(function(g){return{title:g.title,dur:g.dur,rules:g.rules,mat:g.mat,theme:g.theme,note:g.note,tags:g.tags}}))+". Answer ONLY with JSON: {\"title\":string,\"dur\":string,\"size\":string,\"age\":string,\"theme\":string,\"tags\":[string],\"mat\":string,\"rules\":string (clear numbered steps),\"note\":string (one optional twist or variant)}. Write all values in Dutch.";
+ try{var r=await ask(p,[]);cres={game:pj(r.text)}}catch(e){cres={err:errMsg(e)}}render()}
+async function importFiche(f){if(!f)return;var imgs=[],txt="";
+ try{if(f.type.indexOf("image/")===0)imgs.push(await toImg(f));else txt=(await f.text()).slice(0,8000)}catch(e){vNote=errMsg(e);render();return}
+ vNote=S.lang==="nl"?"Dextra leest de spelfiche…":"Dextra is reading the game sheet…";render();
+ var p="Read this game sheet (spelfiche) for a Flemish youth-camp game and extract it. Use ONLY what is on the sheet, leave a field empty if it is not stated, never invent. Answer ONLY with JSON: {\"title\":string,\"dur\":string,\"size\":string,\"age\":string,\"theme\":string,\"tags\":[string],\"mat\":string,\"rules\":string,\"note\":string}. Write in Dutch."+(txt?" Sheet text: "+txt:"");
+ try{var r=await ask(p,imgs),g=pj(r.text);g.rules=rtxt(g.rules);g.mat=rtxt(g.mat);g.note=rtxt(g.note);vform=g;vNote=S.lang==="nl"?"Controleer de velden en bewaar.":"Check the fields and save."}catch(e){vNote=errMsg(e)}render()}
+function vaultCard(){var nl=S.lang==="nl",c=el("div",{cls:"card"},[el("div",{cls:"top"},[el("h3",{text:t("vault")}),el("span",{cls:"sub",text:String(S.vault.length)})])]);
+ var q=el("input",{placeholder:nl?"Zoek in spelletjes…":"Search games…",style:"flex:1;min-width:0"}),list=el("div",{}),cbox=el("div",{style:"margin-top:10px"}),fi=el("input",{type:"file",accept:"image/*,.txt",style:"display:none",onchange:function(){importFiche(this.files[0])}});q.value=vq;
+ function draw(){list.textContent="";var s=q.value.trim().toLowerCase();
+  S.vault.filter(function(g){return!s||gameFields(g).indexOf(s)>=0}).forEach(function(g){
+   var cb=el("input",{type:"checkbox",onchange:function(){var i=cmb.indexOf(g.id);if(cb.checked&&i<0)cmb.push(g.id);if(!cb.checked&&i>=0)cmb.splice(i,1);drawCombo()}});cb.checked=cmb.indexOf(g.id)>=0;
+   var meta=[g.dur,g.size,g.age,g.theme].filter(Boolean).join(" · "),
+    body=[g.rules,g.mat?(nl?"Materiaal: ":"Materials: ")+g.mat:"",g.note?(nl?"Notitie: ":"Note: ")+g.note:"",(g.tags&&g.tags.length)?"#"+g.tags.join(" #"):""].filter(Boolean).join("\n"),
+   det=el("details",{style:"flex:1;min-width:0"},[el("summary",{style:"cursor:pointer"},[el("b",{text:g.title}),el("span",{cls:"sub",style:"font-size:12px",text:(meta?"  "+meta:"")+(g.wip?(nl?"  (af te werken)":"  (unfinished)"):"")})]),el("div",{cls:"sub",style:"white-space:pre-wrap;margin:6px 0 4px",text:body})]);
+   list.appendChild(el("div",{cls:"li",style:"align-items:flex-start"},[cb,det,el("button",{cls:"x1",title:nl?"Af te werken":"Unfinished",text:g.wip?"◉":"○",onclick:function(){g.wip=!g.wip;save();render()}}),el("button",{cls:"x1",text:"✎",onclick:function(){vform=JSON.parse(JSON.stringify(g));render()}}),el("button",{cls:"x1",text:"✕",onclick:function(){if(confirm(nl?"Spel verwijderen?":"Delete game?")){S.vault=S.vault.filter(function(x){return x!==g});cmb=cmb.filter(function(i){return i!==g.id});save();render()}}})]))});
+  if(!list.firstChild)list.appendChild(el("p",{cls:"sub",text:nl?"Niets gevonden.":"Nothing found."}))}
+ function drawCombo(){cbox.textContent="";
+  if(cmb.length>=2&&!(cres&&cres.busy)){var qi=el("input",{placeholder:nl?"Thema, duur of wens (optioneel)":"Theme, duration or wish (optional)",style:"flex:1;min-width:0"});cbox.appendChild(el("div",{cls:"row"},[qi,el("button",{cls:"btn",text:(nl?"Combineer ":"Combine ")+cmb.length,onclick:function(){combine(qi.value)}})]))}
+  if(cres)cbox.appendChild(resCard())}
+ q.addEventListener("input",function(){vq=q.value;draw()});
+ c.appendChild(el("div",{cls:"row",style:"margin:8px 0"},[q,el("button",{cls:"ghost",text:"+ "+(nl?"Spel":"Game"),onclick:function(){vform={title:"",tags:[]};render()}}),el("button",{cls:"ghost",text:nl?"Spelfiche inlezen":"Read game sheet",onclick:function(){fi.click()}}),fi]));
+ if(vNote)c.appendChild(el("p",{cls:"sub",style:"margin:6px 0",text:vNote}));
+ if(vform)c.appendChild(formCard());
+ c.appendChild(list);c.appendChild(cbox);draw();drawCombo();return c}
+function vGeheugen(){var nl=S.lang==="nl",w=el("div",{cls:"thread"},[el("h1",{text:t("Geheugen")}),el("p",{cls:"sub",text:nl?"Dextra onthoudt enkel wat u bevestigt.":"Dextra only remembers what you confirm."})]),i=el("input",{placeholder:nl?"Iets onthouden…":"Remember something…",style:"flex:1"});
+ function go(){if(!i.value.trim())return;S.mem.push(i.value.trim());S.mem=S.mem.slice(-40);save();render()}
+ i.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
+ w.appendChild(el("div",{cls:"row",style:"margin:14px 0"},[i,el("button",{cls:"btn",text:t("add"),onclick:go})]));
+ var c=el("div",{cls:"card"});if(!S.mem.length)c.appendChild(el("p",{cls:"sub",text:nl?"Nog niets onthouden.":"Nothing remembered yet."}));
+ S.mem.forEach(function(x,n){c.appendChild(el("div",{cls:"li"},[el("span",{text:x}),el("button",{cls:"x1",text:"✎",onclick:function(){var v=prompt(nl?"Aanpassen":"Edit",x);if(v!==null&&v.trim()){S.mem[n]=v.trim();save();render()}}}),el("button",{cls:"x1",text:"✕",onclick:function(){S.mem.splice(n,1);save();render()}})]))});
+ w.appendChild(c);return w}
+function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
+ function has(s){return String(s||"").toLowerCase().indexOf(q)>=0}
+ function go(tb,fn){return function(){SQ="";if(fn)fn();tab=tb;render()}}
+ function grp(title,items){if(!items.length)return;n+=items.length;var c=el("div",{cls:"card"},[el("h3",{text:title,style:"font-size:16px;margin-bottom:6px"})]);items.slice(0,8).forEach(function(x){c.appendChild(el("div",{cls:"li",style:"cursor:pointer",onclick:x.go},[el("span",{text:x.t}),x.s?el("span",{cls:"sub",style:"font-size:12px",text:x.s}):null]))});box.appendChild(c)}
+ var ch=[];S.chats.forEach(function(c){var hit=null;c.m.forEach(function(x){if(!hit&&has(x.t))hit=x});if(has(c.title)||hit)ch.push({t:c.title||"Chat",s:hit?String(hit.t).slice(0,60):"",go:go("Dextra",function(){cur=c.id;home=false})})});
+ grp(t("chats"),ch);
+ grp(t("Taken"),S.tasks.filter(function(x){return has(x.title)}).map(function(x){return{t:x.title,s:x.due?dn(x.due):"",go:go("Taken")}}));
+ grp(t("Agenda"),S.events.filter(function(e){return has(e.title)||has(e.place)}).map(function(e){return{t:e.title,s:dn(e.date),go:go("Agenda",function(){var d=new Date(e.date+"T12:00:00"),n2=new Date();selDay=e.date;off=S.cal==="month"?(d.getFullYear()-n2.getFullYear())*12+d.getMonth()-n2.getMonth():0})}}).concat(S.rec.filter(function(r){return has(r.title)}).map(function(r){return{t:r.title,s:nl?"wekelijks":"weekly",go:go("Agenda",function(){off=0})}})));
+ grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go("Geheugen")}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go("Geheugen")}})));
+ grp(t("ideas"),S.ideas.filter(function(i){return has(i.t)}).map(function(i){return{t:i.t,s:i.d?(nl?"gedaan":"done"):"",go:go("Dextra",function(){home=true})}}));
+ grp(t("vault"),S.vault.filter(function(g){return gameFields(g).indexOf(q)>=0}).map(function(g){return{t:g.title,s:[g.dur,g.theme].filter(Boolean).join(" · "),go:go("Dextra",function(){home=true;vq=g.title})}}));
+ grp(t("Nieuws"),((S.news&&S.news.items)||[]).filter(function(x){return has(x.title)||has(x.summary)}).map(function(x){return{t:x.title,s:x.source||"",go:function(){if(/^https:\/\//.test(x.url))window.open(x.url,"_blank")}}}));
+ if(!n)box.appendChild(el("p",{cls:"sub",text:nl?"Niets gevonden.":"Nothing found."}));return box}
+function searchBar(vw){var nl=S.lang==="nl",res=el("div",{id:"sres"}),inp=el("input",{placeholder:nl?"Zoeken in Dextra…":"Search Dextra…",style:"width:100%",id:"sq"});inp.value=SQ;
+ function run(){SQ=inp.value;res.textContent="";var q=SQ.trim().toLowerCase();vw.style.display=q?"none":"";if(q)res.appendChild(searchResults(q))}
+ inp.addEventListener("input",run);
+ var bar=el("div",{style:"position:sticky;top:0;z-index:6;background:var(--bg);padding:2px 0 10px;max-width:780px;margin:0 auto"},[inp]);
+ if(newVer)bar.appendChild(el("button",{cls:"ghost",style:"margin-top:8px;display:block",text:nl?"Nieuwe versie beschikbaar. Tik om te verversen.":"New version available. Tap to refresh.",onclick:function(){location.reload()}}));
+ var w=el("div",{},[bar,res]);if(SQ)run();return w}
+function b64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");s+="=".repeat((4-s.length%4)%4);var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+async function enablePush(){var nl=S.lang==="nl",p=await Notification.requestPermission();if(p!=="granted")throw new Error(nl?"Toestemming geweigerd. Zet meldingen voor Dextra aan in de instellingen van uw telefoon.":"Permission denied.");var reg=await navigator.serviceWorker.ready,k=(await api("/api/push/key")).key,sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});await api("/api/push/sub",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint})});localStorage.setItem("dpush","1")}
+async function disablePush(){var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){try{await api("/api/push/unsub",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint})})}catch(e){}await sub.unsubscribe()}localStorage.removeItem("dpush")}
+function pushSec(){var nl=S.lang==="nl",box=el("div",{}),phone=/iPhone|iPad|Android/i.test(navigator.userAgent);
+ box.appendChild(el("h3",{text:t("push")}));
+ if(!phone){box.appendChild(el("p",{cls:"sub",text:nl?"Meldingen komen enkel op uw telefoon. Open Dextra op uw telefoon om ze aan te zetten.":"Notifications only go to your phone. Open Dextra on your phone to turn them on."}));return box}
+ var ok="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+ if(!ok){box.appendChild(el("p",{cls:"sub",text:nl?"Zet Dextra eerst op uw beginscherm (Deel, Zet op beginscherm) en open de app via dat icoon. Daarna kunt u meldingen aanzetten.":"First add Dextra to your Home Screen (Share, Add to Home Screen) and open it from that icon."}));return box}
+ var on=localStorage.getItem("dpush")==="1"&&Notification.permission==="granted",st=el("p",{cls:"sub",style:"margin:6px 0",text:on?(nl?"Meldingen staan aan.":"Notifications are on."):(nl?"Meldingen staan uit.":"Notifications are off.")});
+ box.appendChild(st);
+ box.appendChild(el("button",{cls:"btn",text:on?(nl?"Zet meldingen uit":"Turn off"):(nl?"Zet meldingen aan":"Turn on"),onclick:async function(){try{if(on)await disablePush();else await enablePush();panel()}catch(e){st.textContent=(e&&e.message)||String(e)}}}));
+ if(on){box.appendChild(el("button",{cls:"ghost",style:"margin-left:8px",text:nl?"Testmelding":"Test",onclick:async function(){try{await api("/api/push/test",{method:"POST",body:"{}"});st.textContent=nl?"Testmelding verstuurd.":"Test sent."}catch(e){st.textContent=(e&&e.message)||String(e)}}}));
+  [["wake",nl?"Ochtendbericht":"Morning message"],["prep",nl?"Toetsen en examens":"Tests and exams"],["dl",nl?"Deadlines":"Deadlines"],["ev",nl?"Agenda-items":"Calendar items"],["ideas",nl?"Ideeënlijst in het weekend":"Weekend ideas list"],["vac",nl?"Vakantiestart":"Holiday start"]].forEach(function(r){var cb=el("input",{type:"checkbox",onchange:function(){S.pn[r[0]]=cb.checked;save()}});cb.checked=S.pn[r[0]]!==false;box.appendChild(el("div",{cls:"li"},[cb,el("span",{text:r[1]})]))});
+  box.appendChild(el("p",{cls:"sub",style:"font-size:12px",text:nl?"Maximaal 3 per dag, geen meldingen tussen 22u en 6u.":"At most 3 a day, none between 22:00 and 06:00."}))}
+ return box}
+function verSec(){var nl=S.lang==="nl",box=el("div",{}),tx=el("p",{cls:"sub",style:"margin:6px 0",text:(nl?"Versie ":"Version ")+CV});
+ box.appendChild(el("h3",{text:"Versie"}));box.appendChild(tx);
+ api("/api/status").then(function(j){if(j.versie&&j.versie!==CV)tx.textContent=nl?"Er zijn nieuwe wijzigingen ("+j.versie+"). Ververs om ze te laden.":"New changes available ("+j.versie+"). Refresh to load them.";else tx.textContent=(nl?"U heeft de laatste versie (":"You have the latest version (")+CV+")."}).catch(function(){});
+ box.appendChild(el("button",{cls:"btn",text:"⟳ "+t("sync"),onclick:function(){location.reload()}}));return box}
 function vDextra(){var m=msgs(),w=el("div",{cls:"thread"});
- if(!m.length){
+ if(!m.length||home){
   w.appendChild(el("h1",{text:greet(),style:"font-size:clamp(30px,5vw,46px);margin-top:4vh"}));
   w.appendChild(el("p",{cls:"sub",text:new Date().toLocaleDateString(S.lang==="nl"?"nl-BE":"en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Brussels"})}));
   w.appendChild(composer());
+  if(m.length)w.appendChild(el("div",{cls:"row",style:"margin:6px 0"},[el("button",{cls:"ghost",text:(S.lang==="nl"?"Verder in het gesprek van vandaag":"Continue today's chat")+" ("+m.length+")",onclick:function(){home=false;render()}}),el("span",{cls:"sub",style:"font-size:13px",text:t("stand")+": "+modeLabel()})]));else w.appendChild(el("p",{cls:"sub",style:"font-size:13px;margin:6px 0",text:t("stand")+": "+modeLabel()}));
   w.appendChild(el("div",{style:"margin:6px 0 10px"},SUG[S.lang].map(function(s){return el("button",{cls:"ghost",text:s,style:"margin:3px",onclick:function(){send(s)}})})));
   var bc=el("div",{cls:"card"},[el("h3",{text:t("brief")}),el("p",{text:briefText(bk),style:"margin:8px 0 12px;white-space:pre-wrap"}),el("div",{cls:"row"},[toggle([["m",t("gen")],["e",t("gen2")]],bk,function(v){bk=v;render()})])]);
-  var wx=vWeer();w.appendChild(bc);w.appendChild(newsCard());w.appendChild(wx);w._tick=wx._tick;return w}
- var ms=el("div",{cls:"msgs",id:"msgs"},m.map(function(x,i){var d=el("div",{cls:"m "+x.r,text:x.t});if(x.imgs&&x.imgs.length){x.imgs.forEach(function(src){d.insertBefore(el("img",{src:src,style:"max-width:160px;max-height:160px;border-radius:10px;display:block;margin-bottom:6px"}),d.firstChild)})}if(x.x)d.appendChild(el("small",{cls:"sub",text:x.x}));if(x.r==="a")d.appendChild(el("small",{},[el("button",{cls:"x1",text:"☆ "+t("save"),onclick:function(){S.mem.push((m[i-1]?m[i-1].t+" → ":"")+x.t);S.mem=S.mem.slice(-40);save();this.textContent="★ "+t("mem")}})]));return d}));
+  var wx=vWeer();[headsCard(),vacCard(),bc,leftCard(),ideasCard(),vaultCard(),newsCard(),wx].forEach(function(c){if(c)w.appendChild(c)});w._tick=wx._tick;return w}
+ var nl0=S.lang==="nl";
+ var ms=el("div",{cls:"msgs",id:"msgs"},m.map(function(x,i){
+  var d=el("div",{cls:"m "+x.r});
+  if(x.q)d.appendChild(el("div",{cls:"sub",style:"border-left:3px solid var(--acc2);padding-left:8px;margin-bottom:6px;font-size:13px",text:x.q}));
+  if(x.imgs&&x.imgs.length)x.imgs.forEach(function(src){d.appendChild(el("img",{src:src,style:"max-width:160px;max-height:160px;border-radius:10px;display:block;margin-bottom:6px"}))});
+  d.appendChild(document.createTextNode(x.t||""));
+  if(x.x)d.appendChild(el("small",{cls:"sub",text:x.x}));
+  if(x.p&&x.p.length&&x.ps==="open"){var bx=el("div",{cls:"card",style:"margin:8px 0;padding:12px"},[el("b",{text:nl0?"Dextra wil dit doen:":"Dextra wants to do this:"})]);
+   x.p.forEach(function(a){bx.appendChild(el("div",{style:"margin:4px 0",text:"• "+actLabel(a)}))});
+   bx.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("button",{cls:"btn",text:nl0?"Bevestig":"Confirm",onclick:function(){var dn2=[];x.p.forEach(function(a){applyAct(a,dn2)});x.ps="ok";x.x=(x.x?x.x+"\n":"")+dn2.join("\n");save();render()}}),el("button",{cls:"ghost",text:nl0?"Annuleer":"Cancel",onclick:function(){x.ps="no";x.x=(x.x?x.x+"\n":"")+(nl0?"geannuleerd":"cancelled");save();render()}})]));d.appendChild(bx)}
+  var tl=el("small",{},[]);
+  if(x.r==="a")tl.appendChild(el("button",{cls:"x1",text:"☆ "+t("save"),onclick:function(){S.mem.push((m[i-1]?m[i-1].t+" → ":"")+x.t);S.mem=S.mem.slice(-40);save();this.textContent="★ "+t("mem")}}));
+  tl.appendChild(el("button",{cls:"x1",style:"margin-left:10px",title:t("reply"),text:"↩",onpointerdown:function(){selTxt=String(window.getSelection?window.getSelection():"").trim()},onclick:function(){quote=(selTxt||x.t||"").slice(0,300);selTxt="";keepRender()}}));
+  tl.appendChild(el("button",{cls:"x1",style:"margin-left:10px",text:"✕",onclick:function(){m.splice(i,1);save();render()}}));
+  d.appendChild(tl);return d}));
  if(busy)ms.appendChild(el("div",{cls:"m a sub dots",text:t("think")}));
- w.appendChild(ms);w.appendChild(composer());return w}
+ w.appendChild(el("div",{cls:"row",style:"margin:0 0 10px;justify-content:space-between"},[el("button",{cls:"ghost",text:"⌂ "+t("overview"),onclick:function(){home=true;render()}}),el("span",{cls:"sub",style:"font-size:13px",text:t("stand")+": "+modeLabel()})]));w.appendChild(ms);w.appendChild(composer());return w}
 function vNews(){var w=el("div",{cls:"thread"},[el("h1",{text:t("Nieuws")}),el("button",{cls:"btn",text:S.lang==="nl"?"Ververs nieuws":"Refresh news",onclick:loadNews,style:"margin-top:12px"})]);
  if(busy)w.appendChild(el("p",{cls:"sub dots",text:t("think")}));
  if(S.news&&S.news.at)w.appendChild(el("p",{cls:"sub",style:"margin:8px 0 0;font-size:13px",text:(S.lang==="nl"?"Bijgewerkt ":"Updated ")+new Date(S.news.at).toLocaleString(S.lang==="nl"?"nl-BE":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}));if(S.news&&S.news.summary)w.appendChild(el("div",{cls:"card"},[el("p",{text:S.news.summary})]));
@@ -231,16 +403,16 @@ function vNews(){var w=el("div",{cls:"thread"},[el("h1",{text:t("Nieuws")}),el("
  w.appendChild(c)});
  return w}
 function vTaken(){var w=el("div",{cls:"thread"},[el("h1",{text:t("Taken")})]),i=el("input",{placeholder:t("task"),style:"flex:1"});
- var sel=el("select",{},[el("option",{value:"school",text:t("school")}),el("option",{value:"private",text:t("priv")})]);
- function go(){if(!i.value.trim())return;S.tasks.push({title:i.value.trim(),kind:sel.value,done:false});save();render()}
+ var du=el("input",{type:"date",title:t("due")});var sel=el("select",{},[el("option",{value:"school",text:t("school")}),el("option",{value:"private",text:t("priv")})]);
+ function go(){if(!i.value.trim())return;S.tasks.push({title:i.value.trim(),kind:sel.value,done:false,due:du.value||""});save();render()}
  i.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
- w.appendChild(el("div",{cls:"row",style:"margin:14px 0"},[i,sel,el("button",{cls:"btn",text:t("add"),onclick:go})]));
- var c=el("div",{cls:"card"});S.tasks.forEach(function(x,n){var cb=el("input",{type:"checkbox",onchange:function(){x.done=!x.done;save();render()}});cb.checked=!!x.done;c.appendChild(el("div",{cls:"li"+(x.done?" done":"")},[cb,el("span",{text:x.title}),el("div",{cls:"chips"},[el("span",{text:t(x.kind==="school"?"school":"priv")})]),el("button",{cls:"x1",text:"✕",onclick:function(){S.tasks.splice(n,1);save();render()}})]))});
+ w.appendChild(el("div",{cls:"row",style:"margin:14px 0"},[i,sel,du,el("button",{cls:"btn",text:t("add"),onclick:go})]));
+ var c=el("div",{cls:"card"});S.tasks.forEach(function(x,n){var cb=el("input",{type:"checkbox",onchange:function(){x.done=!x.done;save();render()}});cb.checked=!!x.done;c.appendChild(el("div",{cls:"li"+(x.done?" done":"")},[cb,el("span",{text:x.title}),el("div",{cls:"chips"},[el("span",{text:t(x.kind==="school"?"school":"priv")}),x.due?el("span",{text:"⏰ "+dn(x.due)}):null]),el("button",{cls:"x1",text:"✕",onclick:function(){S.tasks.splice(n,1);save();render()}})]))});
  w.appendChild(c);return w}
 function vMail(){return el("div",{cls:"thread"},[el("h1",{text:t("Mail")}),el("div",{cls:"card"},[el("p",{text:t("mailt")})])])}
 var DAYN={zondag:0,maandag:1,dinsdag:2,woensdag:3,donderdag:4,vrijdag:5,zaterdag:6,sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
 function evOn(k){var out=[],wd=new Date(k+"T12:00:00").getDay();S.events.forEach(function(e,ix){if(e.date===k)out.push({title:e.title,time:e.time,end:e.end,place:e.place,ix:ix})});S.rec.forEach(function(r){if(r.days.indexOf(wd)>=0&&(!r.from||k>=r.from))if(!(r.skip&&r.skip.indexOf(k)>=0))out.push({title:r.title,time:r.time,end:r.end,place:r.place,rid:r.id})});out.sort(function(a,b){return(a.time||"99").localeCompare(b.time||"99")});return out}
-function dayDet(){var k=selDay||iso(new Date()),d=new Date(k+"T12:00:00"),nl=S.lang==="nl",box=el("div",{cls:"daydet card"},[el("h3",{text:d.toLocaleDateString(nl?"nl-BE":"en-GB",{weekday:"long",day:"numeric",month:"long"}),style:"font-size:17px;margin-bottom:6px"})]),l=evOn(k);
+function dayDet(){var k=selDay||iso(new Date()),d=new Date(k+"T12:00:00"),nl=S.lang==="nl",box=el("div",{cls:"daydet card"},[el("h3",{text:d.toLocaleDateString(nl?"nl-BE":"en-GB",{weekday:"long",day:"numeric",month:"long"}),style:"font-size:17px;margin-bottom:6px"})]),l=evOn(k);var ho=holOn(k);if(ho)box.appendChild(el("p",{cls:"sub",style:"margin:0 0 6px;font-style:italic",text:ho.n}));
  if(!l.length)box.appendChild(el("p",{cls:"sub",text:nl?"Niets gepland.":"Nothing planned."}));
  l.forEach(function(o){box.appendChild(el("div",{cls:"li"},[el("span",{text:(o.time?o.time+(o.end?"-"+o.end:"")+"  ":"")+o.title+(o.place?" ("+o.place+")":"")}),el("button",{cls:"x1",text:"\u2715",onclick:function(){if(o.rid){if(confirm((nl?"Alleen deze dag overslaan: ":"Skip only this day: ")+o.title+"?")){S.rec.forEach(function(r){if(r.id===o.rid)r.skip=(r.skip||[]).concat([k])});save();render()}else if(confirm((nl?"Hele reeks verwijderen: ":"Delete whole series: ")+o.title+"?")){S.rec=S.rec.filter(function(r){return r.id!==o.rid});save();render()}}else if(confirm("Verwijderen? / Delete?")){S.events.splice(o.ix,1);save();render()}}})]))});return box}
 function vAgenda(){var w=el("div",{cls:"thread",style:"max-width:980px"},[el("div",{cls:"top"},[el("h1",{text:t("Agenda")}),toggle([["week",t("week")],["month",t("month")]],S.cal,function(v){off=0;setv("cal",v)})])]),n=new Date(),base,start,cnt,label;
@@ -249,44 +421,43 @@ function vAgenda(){var w=el("div",{cls:"thread",style:"max-width:980px"},[el("di
  w.appendChild(el("div",{cls:"row",style:"margin:12px 0"},[el("button",{cls:"ghost",text:"‹",onclick:function(){off--;render()}}),el("b",{text:label}),el("button",{cls:"ghost",text:"›",onclick:function(){off++;render()}}),el("button",{cls:"ghost",text:"•",onclick:function(){off=0;render()}})]));
  var g=el("div",{cls:"grid"}),dnm=S.lang==="nl"?["ma","di","wo","do","vr","za","zo"]:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];dnm.forEach(function(d){g.appendChild(el("b",{cls:"sub",text:d}))});
  for(var i=0;i<cnt;i++){var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=iso(d),dv=el("div",{cls:"day"+(k===iso(n)?" today":"")+(S.cal==="month"&&d.getMonth()!==base.getMonth()?" x":"")},[el("div",{text:String(d.getDate())})]);
-  (function(k,dv){dv.addEventListener("click",function(){selDay=k;render()});if(k===selDay)dv.className+=" sel";evOn(k).forEach(function(o){dv.appendChild(el("div",{cls:"ev",text:(o.time?o.time+(o.end?"-"+o.end:"")+" ":"")+o.title,title:o.title+(o.place?" ("+o.place+")":""),onclick:function(){if(o.rid){if(confirm((S.lang==="nl"?"Alleen deze dag overslaan: ":"Skip only this day: ")+o.title+"?")){S.rec.forEach(function(r){if(r.id===o.rid){r.skip=(r.skip||[]).concat([k])}});save();render()}else if(confirm((S.lang==="nl"?"Hele reeks verwijderen: ":"Delete whole series: ")+o.title+"?")){S.rec=S.rec.filter(function(r){return r.id!==o.rid});save();render()}}else if(confirm("Verwijderen? / Delete?")){S.events.splice(o.ix,1);save();render()}}}))})})(k,dv);g.appendChild(dv)}
+  (function(k,dv){var ho=holOn(k);if(ho)dv.appendChild(el("div",{cls:"ev",style:"background:"+(ho.v?"var(--soft)":"var(--line)")+";font-style:italic",text:ho.n,title:ho.n}));dv.addEventListener("click",function(){selDay=k;render()});if(k===selDay)dv.className+=" sel";evOn(k).forEach(function(o){dv.appendChild(el("div",{cls:"ev",text:(o.time?o.time+(o.end?"-"+o.end:"")+" ":"")+o.title,title:o.title+(o.place?" ("+o.place+")":""),onclick:function(){if(o.rid){if(confirm((S.lang==="nl"?"Alleen deze dag overslaan: ":"Skip only this day: ")+o.title+"?")){S.rec.forEach(function(r){if(r.id===o.rid){r.skip=(r.skip||[]).concat([k])}});save();render()}else if(confirm((S.lang==="nl"?"Hele reeks verwijderen: ":"Delete whole series: ")+o.title+"?")){S.rec=S.rec.filter(function(r){return r.id!==o.rid});save();render()}}else if(confirm("Verwijderen? / Delete?")){S.events.splice(o.ix,1);save();render()}}}))})})(k,dv);g.appendChild(dv)}
  w.appendChild(g);w.appendChild(dayDet());
  var ti=el("input",{placeholder:t("ev"),style:"flex:1"}),di=el("input",{type:"date",value:iso(n)}),tm=el("input",{type:"time"});
  w.appendChild(el("div",{cls:"row",style:"margin-top:14px"},[ti,di,tm,el("button",{cls:"btn",text:t("add"),onclick:function(){if(ti.value&&di.value){S.events.push({title:ti.value,date:di.value,time:tm.value});save();render()}}})]));return w}
-function histList(close){var box=el("div",{cls:"hl"});S.chats.slice(0,40).forEach(function(c){box.appendChild(el("div",{cls:"hi"+(c.id===cur?" on":""),onclick:function(){cur=c.id;tab="Dextra";if(close)close();render()}},[el("span",{text:c.title||"Chat"}),el("button",{cls:"x1",text:"✕",onclick:function(e){e.stopPropagation();if(confirm(t("del"))){S.chats=S.chats.filter(function(x){return x.id!==c.id});if(cur===c.id)cur=null;save();if(close)close();render()}}})]))});return box}
+function histList(close){var box=el("div",{cls:"hl"});S.chats.slice(0,40).forEach(function(c){box.appendChild(el("div",{cls:"hi"+(c.id===cur?" on":""),onclick:function(){cur=c.id;home=false;tab="Dextra";if(close)close();render()}},[el("span",{text:c.title||"Chat"}),el("button",{cls:"x1",text:c.keep?"★":"☆",title:t("keepc"),onclick:function(e){e.stopPropagation();c.keep=!c.keep;save();if(close)close();render()}}),el("button",{cls:"x1",text:"✕",onclick:function(e){e.stopPropagation();if(confirm(t("del"))){S.chats=S.chats.filter(function(x){return x.id!==c.id});if(cur===c.id)cur=null;save();if(close)close();render()}}})]))});return box}
 function panelHist(){var p=$("#hist");p.textContent="";var close=function(){p.classList.remove("open")};p.appendChild(el("div",{cls:"top"},[el("h2",{text:t("chats")}),el("button",{cls:"ghost",text:"✕",onclick:close})]));p.appendChild(el("button",{cls:"btn",text:t("newc"),style:"margin:12px 0;display:block;text-align:center",onclick:function(){close();newChat()}}));var l=histList(close);l.style.display="flex";p.appendChild(l)}
 function panel(){var p=$("#set");p.textContent="";
  p.appendChild(el("div",{cls:"top"},[el("h2",{text:t("set")}),el("button",{cls:"ghost",text:"✕",onclick:function(){p.classList.remove("open")}})]));
  function sec(h,node){p.appendChild(el("h3",{text:h}));p.appendChild(node)}
  sec(t("lang"),toggle([["nl","Nederlands"],["en","English"]],S.lang,function(v){setv("lang",v);panel()}));
- sec(t("tone"),toggle([["dry",t("dry")],["loose",t("loose")]],S.tone,function(v){S.tone=v;save();panel()}));
+ sec(t("tone"),toggle([["auto","Auto"],["sarcastisch",t("m_sarcastisch")],["serieus",t("m_serieus")],["coach",t("m_coach")]],S.mode,function(v){S.mode=v;save();panel()}));if(S.mode==="auto")p.appendChild(el("p",{cls:"sub",style:"margin:6px 0",text:t("stand")+": "+modeLabel()}));
  sec(t("theme"),toggle([["auto",t("auto")],["light",t("light")],["dark",t("dark")]],S.theme,function(v){S.theme=v;save();theme();panel()}));
  var ag=el("div",{},S.agents.length?S.agents.map(function(a,i){return el("div",{cls:"li"},[el("span",{text:a.name+(a.job?": "+a.job:"")}),el("button",{cls:"x1",text:"✕",onclick:function(){S.agents.splice(i,1);save();panel()}})])}):[el("p",{cls:"sub",text:t("noag")})]);
  AG.slice().reverse().forEach(function(a){ag.insertBefore(el("div",{cls:"li"},[el("span",{text:(a.on?"● ":"○ ")+a.name+": "+a.job})]),ag.firstChild)});sec(t("agents"),ag);
  var da=el("input",{placeholder:t("abbr"),style:"width:90px"}),dm=el("input",{placeholder:t("mean"),style:"flex:1;min-width:0"}),dl=el("div",{},S.dict.map(function(d,i){return el("div",{cls:"li"},[el("span",{text:d.a+" = "+d.m}),el("button",{cls:"x1",text:"✕",onclick:function(){S.dict.splice(i,1);save();panel()}})])}));
  sec(t("dict"),el("div",{},[dl,el("div",{cls:"row",style:"margin-top:8px"},[da,dm,el("button",{cls:"btn",text:"+",onclick:function(){if(da.value){S.dict.push({a:da.value,m:dm.value});save();panel()}}})])]));
- var ni=el("input",{placeholder:t("notes"),style:"flex:1;min-width:0"}),nl=el("div",{},S.notes.map(function(n,i){return el("div",{cls:"li"},[el("span",{text:(i+1)+". "+n}),el("button",{cls:"x1",text:"✕",onclick:function(){S.notes.splice(i,1);save();panel()}})])}));
- ni.addEventListener("keydown",function(e){if(e.key==="Enter"&&ni.value){S.notes.push(ni.value);save();panel()}});
- sec(t("notes"),el("div",{},[nl,el("div",{cls:"row",style:"margin-top:8px"},[ni,el("button",{cls:"ghost",text:t("copy"),onclick:function(){var s=S.notes.map(function(n,i){return(i+1)+". "+n}).join("\n");try{navigator.clipboard.writeText(s)}catch(e){}}})])]));
- p.appendChild(el("p",{}));p.appendChild(el("button",{cls:"btn",text:"⟳ "+t("sync"),onclick:function(){location.reload()}}))}
-var V={Dextra:vDextra,Nieuws:vNews,Taken:vTaken,Mail:vMail,Agenda:vAgenda};
+ 
+ p.appendChild(pushSec());p.appendChild(verSec())}
+var V={Dextra:vDextra,Nieuws:vNews,Taken:vTaken,Mail:vMail,Agenda:vAgenda,Geheugen:vGeheugen};
 function render(){var nv=$("#nav");nv.textContent="";nv.appendChild(el("div",{cls:"logo",text:"Dextra"}));
  nv.appendChild(el("button",{cls:"new",text:t("newc"),onclick:newChat}));
  nv.appendChild(el("button",{cls:"mob",text:"☰ "+t("chats"),onclick:function(){panelHist();$("#hist").classList.add("open")}}));
  Object.keys(V).forEach(function(k){nv.appendChild(el("button",{cls:tab===k?"on":"",text:t(k),onclick:function(){tab=k;off=0;render()}}))});
  nv.appendChild(el("div",{cls:"hlabel",text:t("chats")}));nv.appendChild(histList());
  nv.appendChild(el("button",{text:"⚙ "+t("set"),style:"margin-top:auto;all:unset;cursor:pointer;padding:10px 12px;color:var(--mute)",onclick:function(){panel();$("#set").classList.add("open")}}));
- var m=$("#main");m.textContent="";var v=V[tab]();m.appendChild(v);document.documentElement.lang=S.lang;if(tab==="Dextra"&&msgs().length)m.scrollTop=m.scrollHeight;
+ var m=$("#main");m.textContent="";var v=V[tab](),vw=el("div",{id:"view"},[v]);m.appendChild(searchBar(vw));m.appendChild(vw);document.documentElement.lang=S.lang;if(tab==="Dextra"&&msgs().length)m.scrollTop=m.scrollHeight;
  clearInterval(render.i);if(v._tick)render.i=setInterval(v._tick,1000)}
 try{var ls=localStorage.getItem("dextra");if(ls)merge(JSON.parse(ls))}catch(e){}
-theme();render();setInterval(theme,6e4);
-(async function(){try{var r=await api("/api/state");if(r&&r.state){merge(r.state);try{localStorage.setItem("dextra",JSON.stringify(S))}catch(e){}theme();if(!busy&&!msgs().length)render()}}catch(e){}loadWx();pullNews(false,true)})();
+fixup();openToday();theme();render();setInterval(theme,6e4);
+(async function(){try{var r=await api("/api/state");if(r&&r.state){if(!r.state.seeded)S.seeded={};merge(r.state);if(!cur)openToday();try{localStorage.setItem("dextra",SJ())}catch(e){}theme();var ii=$("#inp");if(!busy&&(!ii||!ii.value))render()}}catch(e){}track();loadWx();pullNews(false,true);try{var st=await api("/api/status");if(st.versie&&st.versie!==CV){newVer=st.versie;var i3=$("#inp");if(!busy&&(!i3||!i3.value))render()}}catch(e){}})();
 setInterval(loadWx,3e5);
 setInterval(function(){pullNews(false,true)},6e5);
 document.addEventListener("paste",function(e){var it=e.clipboardData&&e.clipboardData.items;if(!it)return;var got=false;for(var i=0;i<it.length;i++){if(it[i].kind==="file"&&it[i].type.indexOf("image/")===0){var f=it[i].getAsFile();if(f){files.push(f);got=true}}}if(got){e.preventDefault();tab="Dextra";keepRender()}});
 document.addEventListener("dragover",function(e){e.preventDefault()});
 document.addEventListener("drop",function(e){e.preventDefault();var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){files=files.concat([].slice.call(fl));tab="Dextra";keepRender()}});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)track()});
 })();
 </script>
 </body>

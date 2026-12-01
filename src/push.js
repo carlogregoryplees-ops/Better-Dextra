@@ -1,0 +1,160 @@
+// Meldingen via Web Push. De push zelf heeft geen inhoud: de service worker haalt de tekst op via /api/hu.
+const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const enc = new TextEncoder();
+const b64u = (buf) => { let s = ""; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+async function sha32(s) { const h = await crypto.subtle.digest("SHA-256", enc.encode(s)); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32); }
+
+// VAPID-sleutels worden bij het eerste gebruik gemaakt en in KV bewaard, niet in de code.
+async function vapid(env) {
+  const raw = await env.STATE.get("vapid");
+  if (raw) return JSON.parse(raw);
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const o = { pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) };
+  await env.STATE.put("vapid", JSON.stringify(o));
+  return o;
+}
+async function jwtFor(o, aud, sub) {
+  const e = (x) => b64u(enc.encode(JSON.stringify(x)));
+  const h = e({ typ: "JWT", alg: "ES256" }), p = e({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub });
+  const key = await crypto.subtle.importKey("jwk", o.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(h + "." + p));
+  return h + "." + p + "." + b64u(sig);
+}
+async function loadPush(env) { const s = await env.STATE.get("push"); return s ? JSON.parse(s) : { subs: [], origin: "" }; }
+async function sendTo(env, push, endpoint) {
+  const o = await vapid(env);
+  const jwt = await jwtFor(o, new URL(endpoint).origin, push.origin || "https://better-dextra.workers.dev");
+  return fetch(endpoint, { method: "POST", headers: { TTL: "7200", Urgency: "normal", Authorization: "vapid t=" + jwt + ", k=" + o.pub } });
+}
+export async function notify(env, body, tag) {
+  const push = await loadPush(env), keep = [], out = [];
+  for (const s of push.subs) {
+    await env.STATE.put("hu:" + s.id, JSON.stringify({ title: "Dextra", body, tag: tag || "d" + Date.now() }), { expirationTtl: 3600 });
+    try { const r = await sendTo(env, push, s.endpoint); out.push(r.status); if (r.status === 404 || r.status === 410) continue; } catch (e) { out.push(0); }
+    keep.push(s);
+  }
+  if (keep.length !== push.subs.length) { push.subs = keep; await env.STATE.put("push", JSON.stringify(push)); }
+  return out;
+}
+
+export async function handlePush(req, env, u) {
+  if (!env.STATE) return J({ error: "KV (STATE) ontbreekt" }, 503);
+  if (u.pathname === "/api/hu") {
+    const id = u.searchParams.get("e") || "";
+    if (!/^[0-9a-f]{32}$/.test(id)) return J({ error: "ongeldig" }, 400);
+    const m = await env.STATE.get("hu:" + id);
+    return J(m ? JSON.parse(m) : {});
+  }
+  if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
+  if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
+  try {
+    if (u.pathname === "/api/push/key") return J({ key: (await vapid(env)).pub });
+    if (u.pathname === "/api/push/sub" && req.method === "POST") {
+      const b = await req.json();
+      if (typeof b.endpoint !== "string" || !/^https:\/\//.test(b.endpoint)) return J({ error: "ongeldig abonnement" }, 400);
+      const push = await loadPush(env);
+      push.origin = u.origin;
+      if (!push.subs.some((s) => s.endpoint === b.endpoint)) push.subs.push({ endpoint: b.endpoint, id: await sha32(b.endpoint), ts: Date.now() });
+      push.subs = push.subs.slice(-5);
+      await env.STATE.put("push", JSON.stringify(push));
+      return J({ ok: true });
+    }
+    if (u.pathname === "/api/push/unsub" && req.method === "POST") {
+      const b = await req.json(), push = await loadPush(env);
+      push.subs = push.subs.filter((s) => s.endpoint !== b.endpoint);
+      await env.STATE.put("push", JSON.stringify(push));
+      return J({ ok: true });
+    }
+    if (u.pathname === "/api/push/test" && req.method === "POST") {
+      const codes = await notify(env, "Testmelding. Dextra werkt.", "test" + Date.now());
+      return J({ ok: true, codes });
+    }
+    return J({ error: "onbekend adres" }, 404);
+  } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
+}
+
+// ---- Planning van de heads-ups (draait om de 30 minuten) ----
+const DAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
+const HOL = [["2026-11-02", "2026-11-08"], ["2026-12-21", "2027-01-03"], ["2027-02-08", "2027-02-14"], ["2027-03-29", "2027-04-11"], ["2027-07-01", "2027-08-31"]];
+const FD = [["2026-11-11", "2026-11-11"], ["2027-05-01", "2027-05-01"], ["2027-05-06", "2027-05-07"], ["2027-05-17", "2027-05-17"]];
+const inR = (L, k) => L.some((r) => k >= r[0] && k <= r[1]);
+const EXRX = /exam/i, TSRX = /toets|test|overhoring|proefwerk|exam/i;
+const addDays = (d, n) => new Date(new Date(d + "T12:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10);
+const diff = (a, b) => Math.round((new Date(a + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 864e5);
+function nowBE() {
+  const f = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(f.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const date = p.year + "-" + p.month + "-" + p.day;
+  return { date, min: +p.hour * 60 + +p.minute, dow: new Date(date + "T12:00:00Z").getUTCDay() };
+}
+function ups(st, today, days) {
+  const lim = addDays(today, days), out = [];
+  (st.events || []).forEach((e) => { if (e.date >= today && e.date <= lim && TSRX.test(e.title || "")) out.push({ t: e.title, date: e.date, k: EXRX.test(e.title) ? "ex" : "ts" }); });
+  (st.tasks || []).forEach((x) => { if (!x.done && x.due && x.due <= lim) out.push({ t: x.title, date: x.due, k: TSRX.test(x.title || "") ? (EXRX.test(x.title) ? "ex" : "ts") : "dl" }); });
+  out.forEach((o) => { o.n = diff(o.date, today); });
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+function modeOf(st, u) {
+  if (st.mode && st.mode !== "auto") return st.mode;
+  if (u.some((o) => o.k === "ex" && o.n >= 0)) return "serieus";
+  if (u.some((o) => o.k === "ts" && o.n >= 0 && o.n <= 5)) return "coach";
+  return "sarcastisch";
+}
+const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const MSG = {
+  wake: (m, v) => (m === "serieus" ? "Goeiemorgen. Uw briefing staat klaar." : m === "coach" ? "Goeiemorgen. Klaar voor een goede dag?" : v ? "Al wakker? Het is vakantie, maar de dag loopt toch." : "Al wakker? De dag is al begonnen."),
+  prep: (m, t, n) => (m === "serieus" ? `${t} over ${n} dagen. Hoever staat u?` : m === "coach" ? `${t} over ${n} dagen. Pak vandaag één onderdeel. Welk wordt het?` : `Al aan het voorbereiden voor ${t}? Nog ${n} dagen.`),
+  eve: (m, t0) => { const t = t0.charAt(0).toLowerCase() + t0.slice(1); return m === "serieus" ? `Morgen ${t}. Tijd om af te ronden en op tijd te slapen.` : m === "coach" ? `Morgen ${t}. U bent klaar genoeg. Rond af en rust uit.` : `Morgen ${t}. Een laatste blik kan geen kwaad.`; },
+  dl: (m, t, w) => (m === "serieus" ? `${t} moet ${w} af.` : m === "coach" ? `${t} moet ${w} af. Eén stap vandaag is genoeg om te starten.` : `${t} moet ${w} af. Nog niets afgevinkt.`),
+  ideas: (m, c) => (c > 0 ? (m === "coach" ? `Het weekend. ${c} ideeën wachten op u. Kies wat Claude mag bouwen.` : `Het weekend. ${c} ideeën liggen te wachten. Kiest u wat Claude mag bouwen?`) : "Het weekend. Heeft u ideeën voor Dextra?"),
+  vac: () => "De vakantie is begonnen. Wat wilt u deze dagen doen of afwerken?",
+};
+export function plan(st, now) {
+  const pn = st.pn || {}, on = (k) => pn[k] !== false;
+  const free = now.dow === 0 || now.dow === 6 || inR(HOL, now.date) || inR(FD, now.date), vac = inR(HOL, now.date);
+  const u = ups(st, now.date, 14), mode = modeOf(st, u), C = [];
+  const win = (min, len) => now.min >= min && now.min <= min + len;
+  (st.events || []).forEach((e) => {
+    if (on("ev") && e.date === now.date && /^\d\d:\d\d$/.test(e.time || "")) { const s = +e.time.slice(0, 2) * 60 + +e.time.slice(3); if (win(s - 90, 60)) C.push({ k: "ev:" + e.title + e.time, p: 1, text: `${e.title} om ${e.time}.` }); }
+  });
+  if (on("prep")) u.filter((o) => o.k !== "dl" && o.n === 1).forEach((o) => { if (win(1170, 120)) C.push({ k: "eve:" + o.date + o.t, p: 2, text: MSG.eve(mode, o.t) }); });
+  if (on("dl")) u.filter((o) => o.k === "dl" && o.n >= -2 && o.n <= 2).forEach((o) => {
+    if (win(free ? 660 : 1020, 240)) C.push({ k: "dl:" + o.date + o.t, p: 3, text: MSG.dl(mode, o.t, o.n <= 0 ? "vandaag" : o.n === 1 ? "morgen" : DAYS[new Date(o.date + "T12:00:00Z").getUTCDay()]) });
+  });
+  if (on("prep")) {
+    const o = u.find((x) => x.k !== "dl" && x.n >= 2 && x.n <= 7 && (!vac || x.n <= 2));
+    if (o && win(free ? 660 : 990, 180)) C.push({ k: "prep:" + now.date + o.t, p: 4, text: MSG.prep(mode, o.t, o.n) });
+  }
+  const hs = HOL.find((r) => r[0] === now.date);
+  if (on("vac") && hs && win(600, 360)) C.push({ k: "vac:" + now.date, p: 5, text: MSG.vac() });
+  if (on("ideas")) {
+    const cnt = (st.ideas || []).filter((i) => !i.d).length, cur = HOL.find((r) => now.date >= r[0] && now.date <= r[1]);
+    const dd = cur ? diff(now.date, cur[0]) : -1;
+    if ((now.dow === 6 && win(600, 240)) || (cur && dd > 0 && dd % 3 === 0 && win(630, 240))) C.push({ k: "ideas:" + now.date, p: 6, text: MSG.ideas(mode, cnt) });
+  }
+  if (on("wake") && st.lastOpen !== now.date) {
+    const opens = st.opens || {}, same = Object.keys(opens).sort().slice(-14).filter((k) => { const d = new Date(k + "T12:00:00Z").getUTCDay(); return (d === 0 || d === 6 || inR(HOL, k) || inR(FD, k)) === free; }).map((k) => opens[k]);
+    const base = same.length >= 3 ? median(same) : free ? 570 : 450;
+    if (win(base + 15, 120)) C.push({ k: "wake:" + now.date, p: 7, text: MSG.wake(mode, vac) });
+  }
+  return C.sort((a, b) => a.p - b.p);
+}
+export async function tick(env) {
+  if (!env.STATE) return "geen KV";
+  const push = await loadPush(env);
+  if (!push.subs.length) return "geen abonnementen";
+  const raw = await env.STATE.get("state");
+  if (!raw) return "geen state";
+  const st = JSON.parse(raw), pn = st.pn || {};
+  if (pn.on === false) return "uitgeschakeld";
+  const now = nowBE();
+  if (now.min < 360 || now.min >= 1320) return "stille uren";
+  const lg = JSON.parse((await env.STATE.get("pushlog")) || "null"), L = lg && lg.date === now.date ? lg : { date: now.date, sent: [] };
+  if (L.sent.length >= (pn.max || 3)) return "maximum bereikt";
+  const c = plan(st, now).find((x) => !L.sent.includes(x.k));
+  if (!c) return "niets te melden";
+  await notify(env, c.text, c.k);
+  L.sent.push(c.k);
+  await env.STATE.put("pushlog", JSON.stringify(L), { expirationTtl: 172800 });
+  return "verstuurd: " + c.k;
+}

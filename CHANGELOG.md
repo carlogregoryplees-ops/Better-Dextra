@@ -11,3 +11,16 @@
 • Nieuws-agent haalt elke dag om 06:00 (Belgische tijd) artikels op en laat een samenvatting en drie moeilijke woorden maken
 • Beginscherm toont het nieuws van vandaag met links
 • Nieuws: per artikel een samenvatting van 3 tot 4 zinnen en 3 economische begrippen met uitleg, gebaseerd op de volledige artikeltekst
+
+## 30 november 2026 (b)
+• Geheugentab: Dextra stelt voor wat hij onthoudt, u bevestigt, en kan items aanpassen of verwijderen
+• Bevestigingsstap voor agenda-items, weekritmes, geheugen en verwijderen
+• Deadline watcher: taken krijgen een vervaldatum, toetsen en examens uit de agenda tellen mee, kaart "Let op" op de hoofdpagina
+• Ideeënvak en weekendvak "Wat liet u liggen?" op de hoofdpagina
+• Belgische schoolvakanties en feestdagen in de agenda, concert op 17 april 2027, vakantiemodus en vakantiestart
+• Chatbeheer: app opent in het gesprek van vandaag, berichten verwijderen, antwoorden op een deel van een bericht, chats bewaren met een ster
+• Zoekbalk bovenaan over chats, taken, agenda, geheugen, ideeën, spelkluis en nieuws
+• Persoonlijkheidsstanden: sarcastisch, serieus en coach, met automatische omschakeling bij toetsen en examens
+• Spelideeënkluis met zoeken, spelfiche inlezen en combineren tot een nieuw spel
+• Heads-ups op de telefoon via Web Push, met schakelaar per soort, maximaal 3 per dag en stille uren
+• Versiecontrole in Instellingen
