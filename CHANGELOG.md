@@ -28,3 +28,5 @@
 ## 2 december 2026
 • Nieuwe chat staat nu rechtsboven de chatbalk op de Dextra-pagina, de losse knop in het menu is weg
 • Geheugen zit nu in Instellingen en is geen tab meer
+• Weer-agent vergelijkt Buienradar (radar), Open-Meteo (5 modellen) en MET Norway: weer per uur, regenvensters met exacte uren en hoeveel bronnen het eens zijn
+• Dextra gebruikt amai en allez niet meer
