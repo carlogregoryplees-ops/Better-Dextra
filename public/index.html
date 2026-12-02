@@ -86,7 +86,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-11-30-b";
+var CV="2026-12-02-a";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. In Dutch you may now and then say 'allez' or 'amai'.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -257,7 +257,7 @@ function composer(){var inp=el("textarea",{placeholder:t("ask"),id:"inp",rows:"1
  function go(){var v=inp.value.trim();if(!v&&!files.length)return;inp.value="";send(v)}
  inp.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}});
  inp.addEventListener("input",function(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,180)+"px"});
- var c=el("div",{cls:"cmp"},[el("div",{cls:"compose"},[el("button",{cls:"x1",text:"＋",title:t("att"),style:"font-size:22px;padding-bottom:4px",onclick:function(){fi.click()}}),inp,fi,el("button",{cls:"round",text:"↑",onclick:go})])]);
+ var c=el("div",{cls:"cmp"},[msgs().length?el("div",{style:"display:flex;justify-content:flex-end;margin:0 0 6px"},[el("button",{cls:"ghost",text:t("newc"),style:"font-size:13px;padding:5px 10px",onclick:newChat})]):null,el("div",{cls:"compose"},[el("button",{cls:"x1",text:"＋",title:t("att"),style:"font-size:22px;padding-bottom:4px",onclick:function(){fi.click()}}),inp,fi,el("button",{cls:"round",text:"↑",onclick:go})])]);
  if(files.length){var pr=el("div",{cls:"row",style:"margin:0 0 8px"});files.forEach(function(f,i){var isI=f.type.indexOf("image/")===0;pr.appendChild(el("div",{style:"display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--panel)"},[isI?el("img",{src:URL.createObjectURL(f),style:"width:44px;height:44px;object-fit:cover;border-radius:6px"}):el("span",{text:f.name,style:"font-size:13px"}),el("button",{cls:"x1",text:"\u2715",onclick:function(){files.splice(i,1);keepRender()}})]))});c.insertBefore(pr,c.firstChild)}if(quote){c.insertBefore(el("div",{cls:"row",style:"margin:0 0 8px;font-size:13px"},[el("span",{cls:"sub",text:"↩ "+quote.slice(0,120)}),el("button",{cls:"x1",text:"✕",onclick:function(){quote=null;keepRender()}})]),c.firstChild)}return c}
 function projects(){var L=[];S.ideas.forEach(function(i){if(i.c&&!i.d)L.push(i.t)});S.vault.forEach(function(g){if(g.wip)L.push(g.title)});S.tasks.forEach(function(x){if(!x.done&&x.kind==="private")L.push(x.title)});return L}
 function headsCard(){var nl=S.lang==="nl",u=upcoming(7),tm=iso(new Date(Date.now()+864e5)),te=evOn(tm).filter(function(e){return!TSRX.test(e.title)}).slice(0,3);
@@ -324,13 +324,15 @@ function vaultCard(){var nl=S.lang==="nl",c=el("div",{cls:"card"},[el("div",{cls
  if(vNote)c.appendChild(el("p",{cls:"sub",style:"margin:6px 0",text:vNote}));
  if(vform)c.appendChild(formCard());
  c.appendChild(list);c.appendChild(cbox);draw();drawCombo();return c}
-function vGeheugen(){var nl=S.lang==="nl",w=el("div",{cls:"thread"},[el("h1",{text:t("Geheugen")}),el("p",{cls:"sub",text:nl?"Dextra onthoudt enkel wat u bevestigt.":"Dextra only remembers what you confirm."})]),i=el("input",{placeholder:nl?"Iets onthouden…":"Remember something…",style:"flex:1"});
- function go(){if(!i.value.trim())return;S.mem.push(i.value.trim());S.mem=S.mem.slice(-40);save();render()}
+function openSet(){panel();$("#set").classList.add("open")}
+function memNode(){var nl=S.lang==="nl",w=el("div",{}),i=el("input",{placeholder:nl?"Iets onthouden…":"Remember something…",style:"flex:1;min-width:0"});
+ function go(){if(!i.value.trim())return;S.mem.push(i.value.trim());S.mem=S.mem.slice(-40);save();panel()}
  i.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
- w.appendChild(el("div",{cls:"row",style:"margin:14px 0"},[i,el("button",{cls:"btn",text:t("add"),onclick:go})]));
- var c=el("div",{cls:"card"});if(!S.mem.length)c.appendChild(el("p",{cls:"sub",text:nl?"Nog niets onthouden.":"Nothing remembered yet."}));
- S.mem.forEach(function(x,n){c.appendChild(el("div",{cls:"li"},[el("span",{text:x}),el("button",{cls:"x1",text:"✎",onclick:function(){var v=prompt(nl?"Aanpassen":"Edit",x);if(v!==null&&v.trim()){S.mem[n]=v.trim();save();render()}}}),el("button",{cls:"x1",text:"✕",onclick:function(){S.mem.splice(n,1);save();render()}})]))});
- w.appendChild(c);return w}
+ w.appendChild(el("p",{cls:"sub",style:"margin:0 0 8px;font-size:13px",text:nl?"Dextra onthoudt enkel wat u bevestigt.":"Dextra only remembers what you confirm."}));
+ w.appendChild(el("div",{cls:"row",style:"margin:8px 0"},[i,el("button",{cls:"btn",text:t("add"),onclick:go})]));
+ if(!S.mem.length)w.appendChild(el("p",{cls:"sub",text:nl?"Nog niets onthouden.":"Nothing remembered yet."}));
+ S.mem.forEach(function(x,n){w.appendChild(el("div",{cls:"li"},[el("span",{text:x}),el("button",{cls:"x1",text:"✎",onclick:function(){var v=prompt(nl?"Aanpassen":"Edit",x);if(v!==null&&v.trim()){S.mem[n]=v.trim();save();panel()}}}),el("button",{cls:"x1",text:"✕",onclick:function(){S.mem.splice(n,1);save();panel()}})]))});
+ return w}
 function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
  function has(s){return String(s||"").toLowerCase().indexOf(q)>=0}
  function go(tb,fn){return function(){SQ="";if(fn)fn();tab=tb;render()}}
@@ -339,7 +341,7 @@ function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
  grp(t("chats"),ch);
  grp(t("Taken"),S.tasks.filter(function(x){return has(x.title)}).map(function(x){return{t:x.title,s:x.due?dn(x.due):"",go:go("Taken")}}));
  grp(t("Agenda"),S.events.filter(function(e){return has(e.title)||has(e.place)}).map(function(e){return{t:e.title,s:dn(e.date),go:go("Agenda",function(){var d=new Date(e.date+"T12:00:00"),n2=new Date();selDay=e.date;off=S.cal==="month"?(d.getFullYear()-n2.getFullYear())*12+d.getMonth()-n2.getMonth():0})}}).concat(S.rec.filter(function(r){return has(r.title)}).map(function(r){return{t:r.title,s:nl?"wekelijks":"weekly",go:go("Agenda",function(){off=0})}})));
- grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go("Geheugen")}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go("Geheugen")}})));
+ grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go(tab,openSet)}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go(tab,openSet)}})));
  grp(t("ideas"),S.ideas.filter(function(i){return has(i.t)}).map(function(i){return{t:i.t,s:i.d?(nl?"gedaan":"done"):"",go:go("Dextra",function(){home=true})}}));
  grp(t("vault"),S.vault.filter(function(g){return gameFields(g).indexOf(q)>=0}).map(function(g){return{t:g.title,s:[g.dur,g.theme].filter(Boolean).join(" · "),go:go("Dextra",function(){home=true;vq=g.title})}}));
  grp(t("Nieuws"),((S.news&&S.news.items)||[]).filter(function(x){return has(x.title)||has(x.summary)}).map(function(x){return{t:x.title,s:x.source||"",go:function(){if(/^https:\/\//.test(x.url))window.open(x.url,"_blank")}}}));
@@ -438,11 +440,11 @@ function panel(){var p=$("#set");p.textContent="";
  var da=el("input",{placeholder:t("abbr"),style:"width:90px"}),dm=el("input",{placeholder:t("mean"),style:"flex:1;min-width:0"}),dl=el("div",{},S.dict.map(function(d,i){return el("div",{cls:"li"},[el("span",{text:d.a+" = "+d.m}),el("button",{cls:"x1",text:"✕",onclick:function(){S.dict.splice(i,1);save();panel()}})])}));
  sec(t("dict"),el("div",{},[dl,el("div",{cls:"row",style:"margin-top:8px"},[da,dm,el("button",{cls:"btn",text:"+",onclick:function(){if(da.value){S.dict.push({a:da.value,m:dm.value});save();panel()}}})])]));
  
+ sec(t("Geheugen"),memNode());
  p.appendChild(pushSec());p.appendChild(verSec())}
-var V={Dextra:vDextra,Nieuws:vNews,Taken:vTaken,Mail:vMail,Agenda:vAgenda,Geheugen:vGeheugen};
+var V={Dextra:vDextra,Nieuws:vNews,Taken:vTaken,Mail:vMail,Agenda:vAgenda};
 function render(){var nv=$("#nav");nv.textContent="";nv.appendChild(el("div",{cls:"logo",text:"Dextra"}));
- nv.appendChild(el("button",{cls:"new",text:t("newc"),onclick:newChat}));
- nv.appendChild(el("button",{cls:"mob",text:"☰ "+t("chats"),onclick:function(){panelHist();$("#hist").classList.add("open")}}));
+  nv.appendChild(el("button",{cls:"mob",text:"☰ "+t("chats"),onclick:function(){panelHist();$("#hist").classList.add("open")}}));
  Object.keys(V).forEach(function(k){nv.appendChild(el("button",{cls:tab===k?"on":"",text:t(k),onclick:function(){tab=k;off=0;render()}}))});
  nv.appendChild(el("div",{cls:"hlabel",text:t("chats")}));nv.appendChild(histList());
  nv.appendChild(el("button",{text:"⚙ "+t("set"),style:"margin-top:auto;all:unset;cursor:pointer;padding:10px 12px;color:var(--mute)",onclick:function(){panel();$("#set").classList.add("open")}}));

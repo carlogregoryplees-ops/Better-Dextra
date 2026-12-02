@@ -24,3 +24,7 @@
 • Spelideeënkluis met zoeken, spelfiche inlezen en combineren tot een nieuw spel
 • Heads-ups op de telefoon via Web Push, met schakelaar per soort, maximaal 3 per dag en stille uren
 • Versiecontrole in Instellingen
+
+## 2 december 2026
+• Nieuwe chat staat nu rechtsboven de chatbalk op de Dextra-pagina, de losse knop in het menu is weg
+• Geheugen zit nu in Instellingen en is geen tab meer
