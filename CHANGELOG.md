@@ -34,3 +34,8 @@
 ## 3 december 2026
 • Geheugenknop in Instellingen die een apart paneel opent, met de herinneringen gegroepeerd per categorie: Persoonlijk, Mensen, School en examens, Muziek en band, Projecten en ideeën, Voorkeuren en Overig
 • In dat paneel: zoeken, toevoegen met categorie (of Auto), aanpassen, verwijderen en verplaatsen naar een andere categorie
+• Woordenboek in Instellingen opent nu ook als apart paneel, gegroepeerd in Vakken, Mondelinge examens en Overig, met zoeken, toevoegen, aanpassen, verplaatsen en verwijderen
+• De witte schuifbalk onder het weer per uur is weg: pijltjes en slepen vervangen hem. Alle andere schuifbalken hebben nu de kleuren van het thema
+• Meldingen: de tekst reist nu versleuteld mee in de push zelf, de app herstelt een verlopen abonnement vanzelf en de testknop toont wat de pushdienst antwoordt
+• Ochtendbriefing als melding (weer, agenda, toets of examen, taken) op een tijd naar keuze, standaard 07:00. Tikken op de melding opent de app bij de briefing. Knop "Briefing nu als melding" om het te testen
+

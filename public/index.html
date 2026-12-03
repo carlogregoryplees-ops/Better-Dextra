@@ -14,9 +14,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Inter:wght@400;500&display=swap">
 <style>
-:root{--bg:#ECDCC9;--panel:#F8F0E6;--ink:#2A0800;--mute:#775144;--acc:#4D243D;--acc2:#D0A98F;--hi:#D0A98F;--soft:#F4DBD8;--line:#CAC2B5;--onacc:#F8F0E6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-:root[data-t="dark"]{--bg:#2A0800;--panel:#4D243D;--ink:#F4DBD8;--mute:#BEA8A7;--acc:#D0A98F;--acc2:#C09891;--hi:#C09891;--soft:#775144;--line:#775144;--onacc:#2A0800}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
+:root{color-scheme:light;--bg:#ECDCC9;--panel:#F8F0E6;--ink:#2A0800;--mute:#775144;--acc:#4D243D;--acc2:#D0A98F;--hi:#D0A98F;--soft:#F4DBD8;--line:#CAC2B5;--onacc:#F8F0E6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-t="dark"]{color-scheme:dark;--bg:#2A0800;--panel:#4D243D;--ink:#F4DBD8;--mute:#BEA8A7;--acc:#D0A98F;--acc2:#C09891;--hi:#C09891;--soft:#775144;--line:#775144;--onacc:#2A0800}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}html,body{height:100%;margin:0}
+*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-thumb:hover{background:var(--mute);border:2px solid transparent;background-clip:padding-box}*::-webkit-scrollbar-corner{background:transparent}
+.hs{scrollbar-width:none;user-select:none}.hs::-webkit-scrollbar{display:none}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;display:flex}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
 nav{width:250px;padding:22px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;flex:none;min-height:0}
@@ -60,11 +62,11 @@ input:focus,textarea:focus{border-color:var(--acc)}
 .day.today{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2)}.day.x{opacity:.4}
 .ev{background:var(--hi);color:#2A0800;border-radius:5px;padding:1px 4px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .clock{font:600 44px Fraunces,Georgia,serif;color:var(--acc)}
-#set,#hist,#memp{position:fixed;top:0;bottom:0;width:min(360px,100%);background:var(--panel);padding:22px;overflow:auto;transition:.25s;z-index:20;padding-top:calc(22px + env(safe-area-inset-top,0px))}
+#set,#hist,#memp,#dictp{position:fixed;top:0;bottom:0;width:min(360px,100%);background:var(--panel);padding:22px;overflow:auto;transition:.25s;z-index:20;padding-top:calc(22px + env(safe-area-inset-top,0px))}
 #set{right:0;border-left:1px solid var(--line);transform:translateX(105%)}
 #hist{left:0;border-right:1px solid var(--line);transform:translateX(-105%)}
-#memp{right:0;border-left:1px solid var(--line);transform:translateX(105%);z-index:30;width:min(430px,100%)}
-#set.open,#hist.open,#memp.open{transform:none}
+#memp,#dictp{right:0;border-left:1px solid var(--line);transform:translateX(105%);z-index:30;width:min(430px,100%)}
+#set.open,#hist.open,#memp.open,#dictp.open{transform:none}
 .mcat{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:2px 14px}.mcat summary{cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center;list-style:none}.mcat summary::-webkit-details-marker{display:none}.mcat summary b{flex:1;font:600 16px Fraunces,Georgia,serif}.mcat .n{background:var(--soft);border-radius:99px;padding:1px 10px;font-size:12px}.msel{font-size:12px;padding:3px 4px;max-width:104px}
 #set h3{margin:18px 0 6px;font-size:16px}
 .li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -79,6 +81,7 @@ input:focus,textarea:focus{border-color:var(--acc)}
 <aside id="set"></aside>
 <aside id="hist"></aside>
 <aside id="memp"></aside>
+<aside id="dictp"></aside>
 <script>
 (function(){
 var TZ=[["België","Europe/Brussels"],["Verenigd Koninkrijk","Europe/London"],["VS (New York)","America/New_York"],["VS (Los Angeles)","America/Los_Angeles"],["Japan","Asia/Tokyo"],["Australië","Australia/Sydney"],["Turkije","Europe/Istanbul"],["Marokko","Africa/Casablanca"]];
@@ -89,7 +92,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-03-a";
+var CV="2026-12-03-b";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -119,13 +122,13 @@ function modeLabel(){return t("m_"+effMode())+(S.mode==="auto"?" (auto)":"")}
 function openToday(){var d=bd(Date.now()),best=null;S.chats.forEach(function(c){if(c.m&&c.m.length&&bd(c.ts)===d&&(!best||c.ts>best.ts))best=c});if(best)cur=best.id}
 function track(){var n=new Date(),k=iso(n);if(S.lastOpen!==k){S.lastOpen=k;S.opens[k]=n.getHours()*60+n.getMinutes();var ks=Object.keys(S.opens).sort();while(ks.length>21)delete S.opens[ks.shift()];save()}}
 function fixup(){
- if(!S.mc)S.mc={};if(!S.ideas)S.ideas=[];if(!S.vault)S.vault=[];if(!S.seeded)S.seeded={};if(!S.opens)S.opens={};if(!S.pn)S.pn=JSON.parse(JSON.stringify(D.pn));
+ if(!S.mc)S.mc={};if(!S.dc)S.dc={};if(!S.ideas)S.ideas=[];if(!S.vault)S.vault=[];if(!S.seeded)S.seeded={};if(!S.opens)S.opens={};if(!S.pn)S.pn=JSON.parse(JSON.stringify(D.pn));
  (S.notes||[]).forEach(function(n){if(n&&!S.ideas.some(function(i){return i.t===n}))S.ideas.push({id:uid(),t:n,ts:Date.now(),c:false,d:false})});S.notes=[];
  if(!S.seeded.concert){S.seeded.concert=1;if(!S.events.some(function(e){return e.date==="2027-04-17"&&/concert/i.test(e.title)}))S.events.push({title:"Jaarlijks concert",date:"2027-04-17",time:"",end:"",place:""})}
  if(!S.seeded.vault){S.seeded.vault=1;SEED.forEach(function(g){if(!S.vault.some(function(v){return v.title===g.title}))S.vault.push(Object.assign({id:uid(),tags:[],mat:"",rules:"",note:"",dur:"",size:"",age:"",theme:"",wip:false,ts:Date.now()},g))})}
  var lim=Date.now()-7*864e5;S.chats=S.chats.filter(function(c){return c.keep||c.ts>lim});
  if(["auto","sarcastisch","serieus","coach"].indexOf(S.mode)<0)S.mode="auto"}
-var D={mc:{},lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:3}};
+var D={mc:{},dc:{},lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,brief:true,bt:"07:00",wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:3}};
 var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,selDay=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
@@ -227,10 +230,11 @@ function rainChart(d){var W=600,H=150,L=56,n=d.length,bx=function(i){return n>1?
  s.addEventListener("mousemove",mv);s.addEventListener("touchmove",mv);s.addEventListener("click",mv);
  wrap.appendChild(s);wrap.appendChild(tip);return wrap}
 function ico(d){var r=d.regen||0,z=d.zon||0;return r>=60?"\ud83c\udf27\ufe0f":r>=30?"\ud83c\udf26\ufe0f":z>=60?"\u2600\ufe0f":z>=30?"\u26c5":"\u2601\ufe0f"}
+var DX=null;function dragx(e){e.style.cursor="grab";e.addEventListener("mousedown",function(ev){DX={e:e,x:ev.clientX,s:e.scrollLeft};e.style.cursor="grabbing"})}
 function hourBlock(){var nl=S.lang==="nl",u=(WX.weer&&WX.weer.uren)||[],box=el("div",{style:"margin-top:10px"});
  if(!u.length)return box;
  if(WX.weer.samenvatting)box.appendChild(el("p",{style:"margin:6px 0;font-weight:500",text:WX.weer.samenvatting}));
- var st=el("div",{style:"display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px"});
+ var st=el("div",{cls:"hs",style:"display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px"});dragx(st);box.appendChild(el("div",{cls:"row",style:"justify-content:space-between;margin-top:6px"},[el("span",{cls:"sub",style:"font-size:12px",text:nl?"Per uur":"Hourly"}),el("div",{cls:"row",style:"gap:6px"},[el("button",{cls:"ghost",text:"\u2039",style:"padding:2px 14px",onclick:function(){st.scrollBy({left:-st.clientWidth*.8,behavior:"smooth"})}}),el("button",{cls:"ghost",text:"\u203a",style:"padding:2px 14px",onclick:function(){st.scrollBy({left:st.clientWidth*.8,behavior:"smooth"})}})])]));
  u.slice(0,24).forEach(function(h){st.appendChild(el("div",{cls:"day",style:"min-width:62px;flex:none;text-align:center;padding:8px 4px;min-height:0"+(h.wet?";border-color:var(--acc2)":"")},[el("div",{cls:"sub",style:"font-size:11px",text:(h.dag==="morgen"?(nl?"mo ":"tm "):"")+h.time}),el("div",{style:"font-size:20px",text:h.wet?"\ud83c\udf27\ufe0f":"\u2601\ufe0f"}),el("b",{text:h.temp!=null?Math.round(h.temp)+"\u00b0":"?"}),el("div",{cls:"sub",style:"font-size:11px;min-height:16px",text:h.wet?h.mm+" mm":""})]))});
  box.appendChild(st);
  var bs=(WX.weer.bronnen||[]).map(function(b){return(b.ok?"\u2713 ":"\u2717 ")+b.naam+(b.n?" ("+b.n+" "+(nl?"modellen":"models")+")":"")}).join("   ");
@@ -343,6 +347,35 @@ function openSet(){panel();$("#set").classList.add("open")}
 var MCATS=[["persoon","Persoonlijk","Personal"],["mensen","Mensen","People"],["school","School en examens","School and exams"],["band","Muziek en band","Music and band"],["project","Projecten en idee\u00ebn","Projects and ideas"],["voorkeur","Voorkeuren","Preferences"],["overig","Overig","Other"]];
 var MRX={band:/band|gitar|bass|zang|drum|muziek|concert|repetitie|song|lied/i,mensen:/vriend|familie|mama|papa|moeder|vader|broer|zus|oma|opa|ouders|collega|stagiair|leraar|juf|meester/i,school:/exam|toets|test|school|\bles\b|lessen|huiswerk|wiskunde|deadline|smartschool|proefwerk|\bvakken?\b/i,project:/idee|\bapp\b|project|dextra|\bspel|kazou|bouw|eiland/i,voorkeur:/voorkeur|\bwil\b|wilt|graag|altijd|nooit|stijl|spreek|noem/i,persoon:/woont|woon|geboren|verjaar|hobby|favoriet|houdt van|heet\b|jaar oud|leeft/i};
 function memCat(x){var c=S.mc[x];if(c&&MCATS.some(function(m){return m[0]===c}))return c;var o=["band","mensen","school","project","voorkeur","persoon"];for(var i=0;i<o.length;i++)if(MRX[o[i]].test(x))return o[i];return"overig"}
+var DCATS=[["vak","Vakken","Subjects"],["mond","Mondelinge examens","Oral exams"],["overig","Overig","Other"]];
+var DRX=/economie|engels|frans|geschiedenis|nederlands|wiskunde|natuurwetenschappen|aardrijkskunde|godsdienst|biologie|fysica|chemie|duits|muziek|lichamelijke|informatica|techniek|latijn/i;
+function dictCat(d){var c=S.dc[d.a];if(c&&DCATS.some(function(m){return m[0]===c}))return c;if(/mondeling|oral/i.test(d.m||""))return"mond";if(DRX.test(d.m||""))return"vak";return"overig"}
+function openDict(){dictPanel();$("#dictp").classList.add("open")}
+function dictPanel(){var p=$("#dictp"),nl=S.lang==="nl",old=$("#dq"),qv=old?old.value:"",st=p.scrollTop;
+ function lab(m){return nl?m[1]:m[2]}
+ p.textContent="";
+ p.appendChild(el("div",{cls:"top"},[el("h2",{text:t("dict")}),el("button",{cls:"ghost",text:"\u2715",onclick:function(){p.classList.remove("open")}})]));
+ p.appendChild(el("p",{cls:"sub",style:"margin:6px 0 12px;font-size:13px",text:(nl?"Afkortingen die Dextra begrijpt. Aantal: ":"Abbreviations Dextra understands. Count: ")+S.dict.length}));
+ var da=el("input",{placeholder:t("abbr"),style:"width:92px"}),dm=el("input",{placeholder:t("mean"),style:"flex:1;min-width:120px"}),
+  ds=el("select",{},[el("option",{value:"auto",text:"Auto"})].concat(DCATS.map(function(c){return el("option",{value:c[0],text:lab(c)})})));
+ function addd(){var a=da.value.trim();if(!a)return;S.dict.push({a:a,m:dm.value.trim()});if(ds.value!=="auto")S.dc[a]=ds.value;save();dictPanel()}
+ dm.addEventListener("keydown",function(e){if(e.key==="Enter")addd()});
+ p.appendChild(el("div",{cls:"row",style:"margin:0 0 6px"},[da,dm,ds,el("button",{cls:"btn",text:"+",onclick:addd})]));
+ var q=el("input",{id:"dq",placeholder:nl?"Zoek in woordenboek\u2026":"Search dictionary\u2026",style:"width:100%;margin:6px 0 4px"}),lst=el("div",{});q.value=qv;
+ function draw(){lst.textContent="";var s=q.value.trim().toLowerCase(),shown=0;
+  DCATS.forEach(function(m){
+   var it=S.dict.map(function(d,n){return{d:d,n:n}}).filter(function(o){return dictCat(o.d)===m[0]&&(!s||(o.d.a+" "+o.d.m).toLowerCase().indexOf(s)>=0)});
+   it.sort(function(x,y){return String(x.d.a).localeCompare(String(y.d.a),"nl",{numeric:true})});
+   if(!it.length)return;shown+=it.length;
+   var box=el("details",{cls:"mcat",open:""},[el("summary",{},[el("b",{text:lab(m)}),el("span",{cls:"n",text:String(it.length)})])]);
+   it.forEach(function(o){
+    var sel=el("select",{cls:"msel",title:nl?"Verplaats naar":"Move to",onchange:function(){S.dc[o.d.a]=sel.value;save();dictPanel()}},DCATS.map(function(c){return el("option",{value:c[0],text:lab(c)})}));sel.value=dictCat(o.d);
+    box.appendChild(el("div",{cls:"li",style:"align-items:flex-start"},[el("span",{},[el("b",{text:o.d.a}),document.createTextNode("  "+o.d.m)]),sel,
+     el("button",{cls:"x1",text:"\u270e",onclick:function(){var a=prompt(t("abbr"),o.d.a);if(a===null||!a.trim())return;var mm=prompt(t("mean"),o.d.m);if(mm===null)return;a=a.trim();var c=S.dc[o.d.a];delete S.dc[o.d.a];if(c)S.dc[a]=c;S.dict[o.n]={a:a,m:mm.trim()};save();dictPanel()}}),
+     el("button",{cls:"x1",text:"\u2715",onclick:function(){S.dict.splice(o.n,1);if(!S.dict.some(function(x){return x.a===o.d.a}))delete S.dc[o.d.a];save();dictPanel()}})]))});
+   lst.appendChild(box)});
+  if(!shown)lst.appendChild(el("p",{cls:"sub",text:S.dict.length?(nl?"Niets gevonden.":"Nothing found."):(nl?"Nog geen afkortingen.":"No abbreviations yet.")}))}
+ q.addEventListener("input",draw);p.appendChild(q);p.appendChild(lst);draw();p.scrollTop=st}
 function openMem(){memPanel();$("#memp").classList.add("open")}
 function memPanel(){var p=$("#memp"),nl=S.lang==="nl",old=$("#mq"),qv=old?old.value:"",st=p.scrollTop;
  function lab(m){return nl?m[1]:m[2]}
@@ -376,7 +409,7 @@ function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
  grp(t("chats"),ch);
  grp(t("Taken"),S.tasks.filter(function(x){return has(x.title)}).map(function(x){return{t:x.title,s:x.due?dn(x.due):"",go:go("Taken")}}));
  grp(t("Agenda"),S.events.filter(function(e){return has(e.title)||has(e.place)}).map(function(e){return{t:e.title,s:dn(e.date),go:go("Agenda",function(){var d=new Date(e.date+"T12:00:00"),n2=new Date();selDay=e.date;off=S.cal==="month"?(d.getFullYear()-n2.getFullYear())*12+d.getMonth()-n2.getMonth():0})}}).concat(S.rec.filter(function(r){return has(r.title)}).map(function(r){return{t:r.title,s:nl?"wekelijks":"weekly",go:go("Agenda",function(){off=0})}})));
- grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go(tab,openMem)}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go(tab,openSet)}})));
+ grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go(tab,openMem)}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go(tab,openDict)}})));
  grp(t("ideas"),S.ideas.filter(function(i){return has(i.t)}).map(function(i){return{t:i.t,s:i.d?(nl?"gedaan":"done"):"",go:go("Dextra",function(){home=true})}}));
  grp(t("vault"),S.vault.filter(function(g){return gameFields(g).indexOf(q)>=0}).map(function(g){return{t:g.title,s:[g.dur,g.theme].filter(Boolean).join(" · "),go:go("Dextra",function(){home=true;vq=g.title})}}));
  grp(t("Nieuws"),((S.news&&S.news.items)||[]).filter(function(x){return has(x.title)||has(x.summary)}).map(function(x){return{t:x.title,s:x.source||"",go:function(){if(/^https:\/\//.test(x.url))window.open(x.url,"_blank")}}}));
@@ -388,8 +421,9 @@ function searchBar(vw){var nl=S.lang==="nl",res=el("div",{id:"sres"}),inp=el("in
  if(newVer)bar.appendChild(el("button",{cls:"ghost",style:"margin-top:8px;display:block",text:nl?"Nieuwe versie beschikbaar. Tik om te verversen.":"New version available. Tap to refresh.",onclick:function(){location.reload()}}));
  var w=el("div",{},[bar,res]);if(SQ)run();return w}
 function b64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");s+="=".repeat((4-s.length%4)%4);var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
-async function enablePush(){var nl=S.lang==="nl",p=await Notification.requestPermission();if(p!=="granted")throw new Error(nl?"Toestemming geweigerd. Zet meldingen voor Dextra aan in de instellingen van uw telefoon.":"Permission denied.");var reg=await navigator.serviceWorker.ready,k=(await api("/api/push/key")).key,sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});await api("/api/push/sub",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint})});localStorage.setItem("dpush","1")}
+async function enablePush(){var nl=S.lang==="nl",p=await Notification.requestPermission();if(p!=="granted")throw new Error(nl?"Toestemming geweigerd. Zet meldingen voor Dextra aan in de instellingen van uw telefoon.":"Permission denied.");var reg=await navigator.serviceWorker.ready,k=(await api("/api/push/key")).key,sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});await api("/api/push/sub",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint,keys:sub.toJSON().keys})});localStorage.setItem("dpush","1")}
 async function disablePush(){var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){try{await api("/api/push/unsub",{method:"POST",body:JSON.stringify({endpoint:sub.endpoint})})}catch(e){}await sub.unsubscribe()}localStorage.removeItem("dpush")}
+function pushRes(c){var nl=S.lang==="nl";if(!c||!c.length)return nl?"Geen abonnement gevonden op de server. Zet meldingen uit en weer aan.":"No subscription on the server. Turn notifications off and on.";var bad=c.filter(function(x){return x.s<200||x.s>=300});if(!bad.length)return nl?"Verstuurd, de pushdienst nam het aan (code "+c.map(function(x){return x.s}).join(", ")+"). Komt er niets binnen, controleer Focus en Niet storen en de meldingen van Dextra in de instellingen van uw iPhone.":"Sent, accepted by the push service (code "+c.map(function(x){return x.s}).join(", ")+").";return (nl?"De pushdienst weigerde de melding. Code ":"Rejected by the push service. Code ")+bad.map(function(x){return x.s+(x.t?" "+x.t:"")}).join("; ")}
 function pushSec(){var nl=S.lang==="nl",box=el("div",{}),phone=/iPhone|iPad|Android/i.test(navigator.userAgent);
  box.appendChild(el("h3",{text:t("push")}));
  if(!phone){box.appendChild(el("p",{cls:"sub",text:nl?"Meldingen komen enkel op uw telefoon. Open Dextra op uw telefoon om ze aan te zetten.":"Notifications only go to your phone. Open Dextra on your phone to turn them on."}));return box}
@@ -398,9 +432,9 @@ function pushSec(){var nl=S.lang==="nl",box=el("div",{}),phone=/iPhone|iPad|Andr
  var on=localStorage.getItem("dpush")==="1"&&Notification.permission==="granted",st=el("p",{cls:"sub",style:"margin:6px 0",text:on?(nl?"Meldingen staan aan.":"Notifications are on."):(nl?"Meldingen staan uit.":"Notifications are off.")});
  box.appendChild(st);
  box.appendChild(el("button",{cls:"btn",text:on?(nl?"Zet meldingen uit":"Turn off"):(nl?"Zet meldingen aan":"Turn on"),onclick:async function(){try{if(on)await disablePush();else await enablePush();panel()}catch(e){st.textContent=(e&&e.message)||String(e)}}}));
- if(on){box.appendChild(el("button",{cls:"ghost",style:"margin-left:8px",text:nl?"Testmelding":"Test",onclick:async function(){try{await api("/api/push/test",{method:"POST",body:"{}"});st.textContent=nl?"Testmelding verstuurd.":"Test sent."}catch(e){st.textContent=(e&&e.message)||String(e)}}}));
-  [["wake",nl?"Ochtendbericht":"Morning message"],["prep",nl?"Toetsen en examens":"Tests and exams"],["dl",nl?"Deadlines":"Deadlines"],["ev",nl?"Agenda-items":"Calendar items"],["ideas",nl?"Ideeënlijst in het weekend":"Weekend ideas list"],["vac",nl?"Vakantiestart":"Holiday start"]].forEach(function(r){var cb=el("input",{type:"checkbox",onchange:function(){S.pn[r[0]]=cb.checked;save()}});cb.checked=S.pn[r[0]]!==false;box.appendChild(el("div",{cls:"li"},[cb,el("span",{text:r[1]})]))});
-  box.appendChild(el("p",{cls:"sub",style:"font-size:12px",text:nl?"Maximaal 3 per dag, geen meldingen tussen 22u en 6u.":"At most 3 a day, none between 22:00 and 06:00."}))}
+ if(on){box.appendChild(el("button",{cls:"ghost",style:"margin:6px 8px 0 0",text:nl?"Testmelding":"Test",onclick:async function(){st.textContent="\u2026";try{var r=await api("/api/push/test",{method:"POST",body:"{}"});st.textContent=pushRes(r.codes)}catch(e){st.textContent=(e&&e.message)||String(e)}}}));box.appendChild(el("button",{cls:"ghost",style:"margin-top:6px",text:nl?"Briefing nu als melding":"Briefing now",onclick:async function(){st.textContent="\u2026";try{var r=await api("/api/push/brief",{method:"POST",body:"{}"});st.textContent=(r.text||"")+"\n"+pushRes(r.codes)}catch(e){st.textContent=(e&&e.message)||String(e)}}}));
+  [["brief",nl?"Ochtendbriefing":"Morning briefing"],["wake",nl?"Ochtendbericht (enkel zonder briefing)":"Morning message (only without briefing)"],["prep",nl?"Toetsen en examens":"Tests and exams"],["dl",nl?"Deadlines":"Deadlines"],["ev",nl?"Agenda-items":"Calendar items"],["ideas",nl?"Ideeënlijst in het weekend":"Weekend ideas list"],["vac",nl?"Vakantiestart":"Holiday start"]].forEach(function(r){var cb=el("input",{type:"checkbox",onchange:function(){S.pn[r[0]]=cb.checked;save()}});cb.checked=S.pn[r[0]]!==false;box.appendChild(el("div",{cls:"li"},[cb,el("span",{text:r[1]})]))});
+  var bt=el("input",{type:"time",value:S.pn.bt||"07:00",onchange:function(){if(bt.value){S.pn.bt=bt.value;save()}}});box.appendChild(el("div",{cls:"li"},[el("span",{text:nl?"Briefing om":"Briefing at"}),bt]));box.appendChild(el("p",{cls:"sub",style:"font-size:12px",text:nl?"Maximaal 3 per dag, geen meldingen tussen 22u en 6u.":"At most 3 a day, none between 22:00 and 06:00."}))}
  return box}
 function verSec(){var nl=S.lang==="nl",box=el("div",{}),tx=el("p",{cls:"sub",style:"margin:6px 0",text:(nl?"Versie ":"Version ")+CV});
  box.appendChild(el("h3",{text:"Versie"}));box.appendChild(tx);
@@ -413,7 +447,7 @@ function vDextra(){var m=msgs(),w=el("div",{cls:"thread"});
   w.appendChild(composer());
   if(m.length)w.appendChild(el("div",{cls:"row",style:"margin:6px 0"},[el("button",{cls:"ghost",text:(S.lang==="nl"?"Verder in het gesprek van vandaag":"Continue today's chat")+" ("+m.length+")",onclick:function(){home=false;render()}}),el("span",{cls:"sub",style:"font-size:13px",text:t("stand")+": "+modeLabel()})]));else w.appendChild(el("p",{cls:"sub",style:"font-size:13px;margin:6px 0",text:t("stand")+": "+modeLabel()}));
   w.appendChild(el("div",{style:"margin:6px 0 10px"},SUG[S.lang].map(function(s){return el("button",{cls:"ghost",text:s,style:"margin:3px",onclick:function(){send(s)}})})));
-  var bc=el("div",{cls:"card"},[el("h3",{text:t("brief")}),el("p",{text:briefText(bk),style:"margin:8px 0 12px;white-space:pre-wrap"}),el("div",{cls:"row"},[toggle([["m",t("gen")],["e",t("gen2")]],bk,function(v){bk=v;render()})])]);
+  var bc=el("div",{cls:"card",id:"brief"},[el("h3",{text:t("brief")}),el("p",{text:briefText(bk),style:"margin:8px 0 12px;white-space:pre-wrap"}),el("div",{cls:"row"},[toggle([["m",t("gen")],["e",t("gen2")]],bk,function(v){bk=v;render()})])]);
   var wx=vWeer();[headsCard(),vacCard(),bc,leftCard(),ideasCard(),vaultCard(),newsCard(),wx].forEach(function(c){if(c)w.appendChild(c)});w._tick=wx._tick;return w}
  var nl0=S.lang==="nl";
  var ms=el("div",{cls:"msgs",id:"msgs"},m.map(function(x,i){
@@ -472,8 +506,7 @@ function panel(){var p=$("#set");p.textContent="";
  sec(t("theme"),toggle([["auto",t("auto")],["light",t("light")],["dark",t("dark")]],S.theme,function(v){S.theme=v;save();theme();panel()}));
  var ag=el("div",{},S.agents.length?S.agents.map(function(a,i){return el("div",{cls:"li"},[el("span",{text:a.name+(a.job?": "+a.job:"")}),el("button",{cls:"x1",text:"✕",onclick:function(){S.agents.splice(i,1);save();panel()}})])}):[el("p",{cls:"sub",text:t("noag")})]);
  AG.slice().reverse().forEach(function(a){ag.insertBefore(el("div",{cls:"li"},[el("span",{text:(a.on?"● ":"○ ")+a.name+": "+a.job})]),ag.firstChild)});sec(t("agents"),ag);
- var da=el("input",{placeholder:t("abbr"),style:"width:90px"}),dm=el("input",{placeholder:t("mean"),style:"flex:1;min-width:0"}),dl=el("div",{},S.dict.map(function(d,i){return el("div",{cls:"li"},[el("span",{text:d.a+" = "+d.m}),el("button",{cls:"x1",text:"✕",onclick:function(){S.dict.splice(i,1);save();panel()}})])}));
- sec(t("dict"),el("div",{},[dl,el("div",{cls:"row",style:"margin-top:8px"},[da,dm,el("button",{cls:"btn",text:"+",onclick:function(){if(da.value){S.dict.push({a:da.value,m:dm.value});save();panel()}}})])]));
+ p.appendChild(el("h3",{text:t("dict")}));p.appendChild(el("button",{cls:"ghost",style:"display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px",onclick:openDict},[el("span",{text:S.lang==="nl"?"Open woordenboek":"Open dictionary"}),el("span",{cls:"sub",text:S.dict.length+"  \u203a"})]));
  
  p.appendChild(el("h3",{text:t("Geheugen")}));p.appendChild(el("button",{cls:"ghost",style:"display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px",onclick:openMem},[el("span",{text:S.lang==="nl"?"Open geheugen":"Open memory"}),el("span",{cls:"sub",text:S.mem.length+"  ›"})]));
  p.appendChild(pushSec());p.appendChild(verSec())}
@@ -493,6 +526,12 @@ setInterval(function(){pullNews(false,true)},6e5);
 document.addEventListener("paste",function(e){var it=e.clipboardData&&e.clipboardData.items;if(!it)return;var got=false;for(var i=0;i<it.length;i++){if(it[i].kind==="file"&&it[i].type.indexOf("image/")===0){var f=it[i].getAsFile();if(f){files.push(f);got=true}}}if(got){e.preventDefault();tab="Dextra";keepRender()}});
 document.addEventListener("dragover",function(e){e.preventDefault()});
 document.addEventListener("drop",function(e){e.preventDefault();var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){files=files.concat([].slice.call(fl));tab="Dextra";keepRender()}});
+document.addEventListener("mousemove",function(ev){if(DX)DX.e.scrollLeft=DX.s-(ev.clientX-DX.x)});
+document.addEventListener("mouseup",function(){if(DX){DX.e.style.cursor="grab";DX=null}});
+function goLink(u){if(String(u).indexOf("briefing")<0)return;tab="Dextra";home=true;bk="m";SQ="";render();[300,1200].forEach(function(ms){setTimeout(function(){var b=$("#brief");if(b&&b.scrollIntoView)b.scrollIntoView({behavior:"smooth",block:"start"})},ms)});try{history.replaceState(null,"","/")}catch(e){}}
+if(location.search&&location.search.indexOf("open=briefing")>=0)goLink("briefing");
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.go)goLink(e.data.go)});
+(async function(){try{if(localStorage.getItem("dpush")==="1"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){var reg=await navigator.serviceWorker.ready,sb=await reg.pushManager.getSubscription();if(sb)await api("/api/push/sub",{method:"POST",body:JSON.stringify({endpoint:sb.endpoint,keys:sb.toJSON().keys})});else await enablePush()}}catch(e){}})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)track()});
 })();

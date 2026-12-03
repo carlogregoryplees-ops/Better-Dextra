@@ -21,23 +21,53 @@ async function jwtFor(o, aud, sub) {
   return h + "." + p + "." + b64u(sig);
 }
 async function loadPush(env) { const s = await env.STATE.get("push"); return s ? JSON.parse(s) : { subs: [], origin: "" }; }
-async function sendTo(env, push, endpoint) {
-  const o = await vapid(env);
-  const jwt = await jwtFor(o, new URL(endpoint).origin, push.origin || "https://better-dextra.workers.dev");
-  return fetch(endpoint, { method: "POST", headers: { TTL: "7200", Urgency: "normal", Authorization: "vapid t=" + jwt + ", k=" + o.pub } });
+const unb64u = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); s += "=".repeat((4 - (s.length % 4)) % 4); const r = atob(s), o = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; };
+const concat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+async function hkdf(salt, ikm, info, len) { const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]); return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8)); }
+// Versleutelt de inhoud volgens RFC 8291 (aes128gcm), zodat de melding zelf de tekst meeneemt.
+export async function encryptPayload(p256dh, auth, text) {
+  const ua = unb64u(p256dh), au = unb64u(auth);
+  const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, kp.privateKey, 256));
+  const ikm = await hkdf(au, ecdh, concat(enc.encode("WebPush: info\0"), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const ck = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, ck, concat(enc.encode(text), new Uint8Array([2]))));
+  const hdr = new Uint8Array(21); hdr.set(salt, 0); new DataView(hdr.buffer).setUint32(16, 4096); hdr[20] = as.length;
+  return concat(hdr, as, ct);
 }
-export async function notify(env, body, tag) {
-  const push = await loadPush(env), keep = [], out = [];
+async function sendTo(env, push, s, payload, urgent) {
+  const o = await vapid(env);
+  const jwt = await jwtFor(o, new URL(s.endpoint).origin, push.origin || "https://better-dextra.workers.dev");
+  const headers = { TTL: "7200", Urgency: urgent ? "high" : "normal", Authorization: "vapid t=" + jwt + ", k=" + o.pub };
+  let body = "";
+  if (s.p256dh && s.auth) { body = await encryptPayload(s.p256dh, s.auth, JSON.stringify(payload)); headers["Content-Encoding"] = "aes128gcm"; headers["Content-Type"] = "application/octet-stream"; }
+  return fetch(s.endpoint, { method: "POST", headers, body });
+}
+// Geeft per abonnement de status van de pushdienst terug, zodat een weigering zichtbaar wordt.
+export async function notify(env, body, tag, opt) {
+  const push = await loadPush(env), keep = [], out = [], o = opt || {};
+  const payload = { title: o.title || "Dextra", body, tag: tag || "d" + Date.now(), url: o.url || "/" };
   for (const s of push.subs) {
-    await env.STATE.put("hu:" + s.id, JSON.stringify({ title: "Dextra", body, tag: tag || "d" + Date.now() }), { expirationTtl: 3600 });
-    try { const r = await sendTo(env, push, s.endpoint); out.push(r.status); if (r.status === 404 || r.status === 410) continue; } catch (e) { out.push(0); }
-    keep.push(s);
+    if (!(s.p256dh && s.auth)) await env.STATE.put("hu:" + s.id, JSON.stringify(payload), { expirationTtl: 3600 });
+    let dead = false;
+    try {
+      const r = await sendTo(env, push, s, payload, o.urgent);
+      let t = ""; if (r.status >= 300) { try { t = (await r.text()).slice(0, 160); } catch (e) { /* geen tekst */ } }
+      out.push({ s: r.status, t, enc: !!(s.p256dh && s.auth) });
+      if (r.status === 404 || r.status === 410) dead = true;
+    } catch (e) { out.push({ s: 0, t: String((e && e.message) || e) }); }
+    if (!dead) keep.push(s);
   }
   if (keep.length !== push.subs.length) { push.subs = keep; await env.STATE.put("push", JSON.stringify(push)); }
   return out;
 }
 
-export async function handlePush(req, env, u) {
+export async function handlePush(req, env, u, weerFn) {
   if (!env.STATE) return J({ error: "KV (STATE) ontbreekt" }, 503);
   if (u.pathname === "/api/hu") {
     const id = u.searchParams.get("e") || "";
@@ -54,7 +84,8 @@ export async function handlePush(req, env, u) {
       if (typeof b.endpoint !== "string" || !/^https:\/\//.test(b.endpoint)) return J({ error: "ongeldig abonnement" }, 400);
       const push = await loadPush(env);
       push.origin = u.origin;
-      if (!push.subs.some((s) => s.endpoint === b.endpoint)) push.subs.push({ endpoint: b.endpoint, id: await sha32(b.endpoint), ts: Date.now() });
+      const kk = b.keys && typeof b.keys.p256dh === "string" && typeof b.keys.auth === "string" ? { p256dh: b.keys.p256dh, auth: b.keys.auth } : null, ex = push.subs.find((s) => s.endpoint === b.endpoint);
+      if (ex) { if (kk) Object.assign(ex, kk); } else push.subs.push({ endpoint: b.endpoint, id: await sha32(b.endpoint), ts: Date.now(), ...(kk || {}) });
       push.subs = push.subs.slice(-5);
       await env.STATE.put("push", JSON.stringify(push));
       return J({ ok: true });
@@ -66,8 +97,15 @@ export async function handlePush(req, env, u) {
       return J({ ok: true });
     }
     if (u.pathname === "/api/push/test" && req.method === "POST") {
-      const codes = await notify(env, "Testmelding. Dextra werkt.", "test" + Date.now());
+      const codes = await notify(env, "Testmelding. Dextra werkt.", "test" + Date.now(), { urgent: true });
       return J({ ok: true, codes });
+    }
+    if (u.pathname === "/api/push/brief" && req.method === "POST") {
+      const raw = await env.STATE.get("state");
+      if (!raw) return J({ error: "nog geen gegevens opgeslagen" }, 409);
+      const text = await briefing(JSON.parse(raw), nowBE(), weerFn);
+      const codes = await notify(env, text, "brieftest" + Date.now(), { url: "/?open=briefing", urgent: true, title: "Ochtendbriefing" });
+      return J({ ok: true, text, codes });
     }
     return J({ error: "onbekend adres" }, 404);
   } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
@@ -132,14 +170,34 @@ export function plan(st, now) {
     const dd = cur ? diff(now.date, cur[0]) : -1;
     if ((now.dow === 6 && win(600, 240)) || (cur && dd > 0 && dd % 3 === 0 && win(630, 240))) C.push({ k: "ideas:" + now.date, p: 6, text: MSG.ideas(mode, cnt) });
   }
-  if (on("wake") && st.lastOpen !== now.date) {
+  if (on("wake") && pn.brief === false && st.lastOpen !== now.date) {
     const opens = st.opens || {}, same = Object.keys(opens).sort().slice(-14).filter((k) => { const d = new Date(k + "T12:00:00Z").getUTCDay(); return (d === 0 || d === 6 || inR(HOL, k) || inR(FD, k)) === free; }).map((k) => opens[k]);
     const base = same.length >= 3 ? median(same) : free ? 570 : 450;
     if (win(base + 15, 120)) C.push({ k: "wake:" + now.date, p: 7, text: MSG.wake(mode, vac) });
   }
   return C.sort((a, b) => a.p - b.p);
 }
-export async function tick(env) {
+function recOn(st, k, dow) { return (st.rec || []).filter((r) => (r.days || []).includes(dow) && (!r.from || k >= r.from) && !(r.skip || []).includes(k)); }
+export async function briefing(st, now, weerFn) {
+  const L = ["Goeiemorgen Carlo."], place = st.place || "Mol";
+  try {
+    const w = await weerFn(place), d = (w.dagen || [])[0];
+    const reg = (w.venster || []).filter((v) => v.dag === "vandaag").slice(0, 2).map((v) => (v.van === "nu" ? "nu" : "van " + v.van) + " tot " + v.tot);
+    let s = "Weer " + place + ": ";
+    if (d && d.tmax != null) s += (d.omschr ? String(d.omschr).toLowerCase() + ", " : "") + (d.tmin != null ? Math.round(d.tmin) + " tot " : "") + Math.round(d.tmax) + "°. ";
+    s += reg.length ? "Regen " + reg.join(" en ") + "." : "Droog vandaag.";
+    L.push(s);
+  } catch (e) { /* briefing zonder weer */ }
+  const ev = [...(st.events || []).filter((e) => e.date === now.date), ...recOn(st, now.date, now.dow)].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  L.push("Agenda: " + (ev.length ? ev.slice(0, 3).map((e) => (e.time ? e.time + " " : "") + e.title).join(", ") + (ev.length > 3 ? " en " + (ev.length - 3) + " meer" : "") + "." : "niets gepland."));
+  const u = ups(st, now.date, 3).filter((o) => o.k !== "dl" && o.n >= 0)[0];
+  if (u) L.push(u.t + (u.n === 0 ? " is vandaag." : u.n === 1 ? " is morgen." : " is over " + u.n + " dagen."));
+  const tk = (st.tasks || []).filter((x) => !x.done), due = tk.filter((x) => x.due && x.due <= now.date);
+  if (due.length) L.push("Vandaag af: " + due.slice(0, 2).map((x) => x.title).join(", ") + ".");
+  else if (tk.length) L.push("Open taken: " + tk.length + ".");
+  return L.join("\n");
+}
+export async function tick(env, weerFn) {
   if (!env.STATE) return "geen KV";
   const push = await loadPush(env);
   if (!push.subs.length) return "geen abonnementen";
@@ -150,6 +208,13 @@ export async function tick(env) {
   const now = nowBE();
   if (now.min < 360 || now.min >= 1320) return "stille uren";
   const lg = JSON.parse((await env.STATE.get("pushlog")) || "null"), L = lg && lg.date === now.date ? lg : { date: now.date, sent: [] };
+  const bt = /^\d\d:\d\d$/.test(pn.bt || "") ? +pn.bt.slice(0, 2) * 60 + +pn.bt.slice(3) : 420, bk = "brief:" + now.date;
+  if (pn.brief !== false && weerFn && now.min >= bt && now.min <= bt + 120 && !L.sent.includes(bk)) {
+    await notify(env, await briefing(st, now, weerFn), bk, { url: "/?open=briefing", urgent: true, title: "Ochtendbriefing" });
+    L.sent.push(bk);
+    await env.STATE.put("pushlog", JSON.stringify(L), { expirationTtl: 172800 });
+    return "verstuurd: " + bk;
+  }
   if (L.sent.length >= (pn.max || 3)) return "maximum bereikt";
   const c = plan(st, now).find((x) => !L.sent.includes(x.k));
   if (!c) return "niets te melden";

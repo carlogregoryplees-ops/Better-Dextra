@@ -1,7 +1,7 @@
 import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
 
-const VERSIE = "2026-12-03-a";
+const VERSIE = "2026-12-03-b";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -225,11 +225,11 @@ async function newsJob(env) {
 export default {
   // Cron draait om de 30 minuten. Tussen 06:00 en 09:00 (Belgische tijd) wordt het nieuws van vandaag eenmalig gebouwd, en elke run kijkt of er een heads-up verstuurd moet worden.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.all([newsJob(env).catch(() => {}), tick(env).catch(() => {})]));
+    ctx.waitUntil(Promise.all([newsJob(env).catch(() => {}), tick(env, weer2).catch(() => {})]));
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname.startsWith("/api/push/") || u.pathname === "/api/hu") return handlePush(req, env, u);
+    if (u.pathname.startsWith("/api/push/") || u.pathname === "/api/hu") return handlePush(req, env, u, weer2);
     if (u.pathname === "/api/status") {
       const r = await base.fetch(req, env, ctx);
       const j = await r.json();
