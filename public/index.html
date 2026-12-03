@@ -60,10 +60,12 @@ input:focus,textarea:focus{border-color:var(--acc)}
 .day.today{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2)}.day.x{opacity:.4}
 .ev{background:var(--hi);color:#2A0800;border-radius:5px;padding:1px 4px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .clock{font:600 44px Fraunces,Georgia,serif;color:var(--acc)}
-#set,#hist{position:fixed;top:0;bottom:0;width:min(360px,100%);background:var(--panel);padding:22px;overflow:auto;transition:.25s;z-index:20;padding-top:calc(22px + env(safe-area-inset-top,0px))}
+#set,#hist,#memp{position:fixed;top:0;bottom:0;width:min(360px,100%);background:var(--panel);padding:22px;overflow:auto;transition:.25s;z-index:20;padding-top:calc(22px + env(safe-area-inset-top,0px))}
 #set{right:0;border-left:1px solid var(--line);transform:translateX(105%)}
 #hist{left:0;border-right:1px solid var(--line);transform:translateX(-105%)}
-#set.open,#hist.open{transform:none}
+#memp{right:0;border-left:1px solid var(--line);transform:translateX(105%);z-index:30;width:min(430px,100%)}
+#set.open,#hist.open,#memp.open{transform:none}
+.mcat{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:2px 14px}.mcat summary{cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center;list-style:none}.mcat summary::-webkit-details-marker{display:none}.mcat summary b{flex:1;font:600 16px Fraunces,Georgia,serif}.mcat .n{background:var(--soft);border-radius:99px;padding:1px 10px;font-size:12px}.msel{font-size:12px;padding:3px 4px;max-width:104px}
 #set h3{margin:18px 0 6px;font-size:16px}
 .li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .li span{flex:1}.done span{text-decoration:line-through;color:var(--mute)}
@@ -76,6 +78,7 @@ input:focus,textarea:focus{border-color:var(--acc)}
 <main id="main"></main>
 <aside id="set"></aside>
 <aside id="hist"></aside>
+<aside id="memp"></aside>
 <script>
 (function(){
 var TZ=[["België","Europe/Brussels"],["Verenigd Koninkrijk","Europe/London"],["VS (New York)","America/New_York"],["VS (Los Angeles)","America/Los_Angeles"],["Japan","Asia/Tokyo"],["Australië","Australia/Sydney"],["Turkije","Europe/Istanbul"],["Marokko","Africa/Casablanca"]];
@@ -86,7 +89,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-02-b";
+var CV="2026-12-03-a";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -116,13 +119,13 @@ function modeLabel(){return t("m_"+effMode())+(S.mode==="auto"?" (auto)":"")}
 function openToday(){var d=bd(Date.now()),best=null;S.chats.forEach(function(c){if(c.m&&c.m.length&&bd(c.ts)===d&&(!best||c.ts>best.ts))best=c});if(best)cur=best.id}
 function track(){var n=new Date(),k=iso(n);if(S.lastOpen!==k){S.lastOpen=k;S.opens[k]=n.getHours()*60+n.getMinutes();var ks=Object.keys(S.opens).sort();while(ks.length>21)delete S.opens[ks.shift()];save()}}
 function fixup(){
- if(!S.ideas)S.ideas=[];if(!S.vault)S.vault=[];if(!S.seeded)S.seeded={};if(!S.opens)S.opens={};if(!S.pn)S.pn=JSON.parse(JSON.stringify(D.pn));
+ if(!S.mc)S.mc={};if(!S.ideas)S.ideas=[];if(!S.vault)S.vault=[];if(!S.seeded)S.seeded={};if(!S.opens)S.opens={};if(!S.pn)S.pn=JSON.parse(JSON.stringify(D.pn));
  (S.notes||[]).forEach(function(n){if(n&&!S.ideas.some(function(i){return i.t===n}))S.ideas.push({id:uid(),t:n,ts:Date.now(),c:false,d:false})});S.notes=[];
  if(!S.seeded.concert){S.seeded.concert=1;if(!S.events.some(function(e){return e.date==="2027-04-17"&&/concert/i.test(e.title)}))S.events.push({title:"Jaarlijks concert",date:"2027-04-17",time:"",end:"",place:""})}
  if(!S.seeded.vault){S.seeded.vault=1;SEED.forEach(function(g){if(!S.vault.some(function(v){return v.title===g.title}))S.vault.push(Object.assign({id:uid(),tags:[],mat:"",rules:"",note:"",dur:"",size:"",age:"",theme:"",wip:false,ts:Date.now()},g))})}
  var lim=Date.now()-7*864e5;S.chats=S.chats.filter(function(c){return c.keep||c.ts>lim});
  if(["auto","sarcastisch","serieus","coach"].indexOf(S.mode)<0)S.mode="auto"}
-var D={lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:3}};
+var D={mc:{},lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:3}};
 var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,selDay=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
@@ -337,14 +340,34 @@ function vaultCard(){var nl=S.lang==="nl",c=el("div",{cls:"card"},[el("div",{cls
  if(vform)c.appendChild(formCard());
  c.appendChild(list);c.appendChild(cbox);draw();drawCombo();return c}
 function openSet(){panel();$("#set").classList.add("open")}
-function memNode(){var nl=S.lang==="nl",w=el("div",{}),i=el("input",{placeholder:nl?"Iets onthouden…":"Remember something…",style:"flex:1;min-width:0"});
- function go(){if(!i.value.trim())return;S.mem.push(i.value.trim());S.mem=S.mem.slice(-40);save();panel()}
- i.addEventListener("keydown",function(e){if(e.key==="Enter")go()});
- w.appendChild(el("p",{cls:"sub",style:"margin:0 0 8px;font-size:13px",text:nl?"Dextra onthoudt enkel wat u bevestigt.":"Dextra only remembers what you confirm."}));
- w.appendChild(el("div",{cls:"row",style:"margin:8px 0"},[i,el("button",{cls:"btn",text:t("add"),onclick:go})]));
- if(!S.mem.length)w.appendChild(el("p",{cls:"sub",text:nl?"Nog niets onthouden.":"Nothing remembered yet."}));
- S.mem.forEach(function(x,n){w.appendChild(el("div",{cls:"li"},[el("span",{text:x}),el("button",{cls:"x1",text:"✎",onclick:function(){var v=prompt(nl?"Aanpassen":"Edit",x);if(v!==null&&v.trim()){S.mem[n]=v.trim();save();panel()}}}),el("button",{cls:"x1",text:"✕",onclick:function(){S.mem.splice(n,1);save();panel()}})]))});
- return w}
+var MCATS=[["persoon","Persoonlijk","Personal"],["mensen","Mensen","People"],["school","School en examens","School and exams"],["band","Muziek en band","Music and band"],["project","Projecten en idee\u00ebn","Projects and ideas"],["voorkeur","Voorkeuren","Preferences"],["overig","Overig","Other"]];
+var MRX={band:/band|gitar|bass|zang|drum|muziek|concert|repetitie|song|lied/i,mensen:/vriend|familie|mama|papa|moeder|vader|broer|zus|oma|opa|ouders|collega|stagiair|leraar|juf|meester/i,school:/exam|toets|test|school|\bles\b|lessen|huiswerk|wiskunde|deadline|smartschool|proefwerk|\bvakken?\b/i,project:/idee|\bapp\b|project|dextra|\bspel|kazou|bouw|eiland/i,voorkeur:/voorkeur|\bwil\b|wilt|graag|altijd|nooit|stijl|spreek|noem/i,persoon:/woont|woon|geboren|verjaar|hobby|favoriet|houdt van|heet\b|jaar oud|leeft/i};
+function memCat(x){var c=S.mc[x];if(c&&MCATS.some(function(m){return m[0]===c}))return c;var o=["band","mensen","school","project","voorkeur","persoon"];for(var i=0;i<o.length;i++)if(MRX[o[i]].test(x))return o[i];return"overig"}
+function openMem(){memPanel();$("#memp").classList.add("open")}
+function memPanel(){var p=$("#memp"),nl=S.lang==="nl",old=$("#mq"),qv=old?old.value:"",st=p.scrollTop;
+ function lab(m){return nl?m[1]:m[2]}
+ p.textContent="";
+ p.appendChild(el("div",{cls:"top"},[el("h2",{text:t("Geheugen")}),el("button",{cls:"ghost",text:"\u2715",onclick:function(){p.classList.remove("open")}})]));
+ p.appendChild(el("p",{cls:"sub",style:"margin:6px 0 12px;font-size:13px",text:(nl?"Dextra onthoudt enkel wat u bevestigt. Aantal: ":"Dextra only remembers what you confirm. Count: ")+S.mem.length}));
+ var ni=el("input",{placeholder:nl?"Iets onthouden\u2026":"Remember something\u2026",style:"flex:1;min-width:0"}),
+  ns=el("select",{},[el("option",{value:"auto",text:"Auto"})].concat(MCATS.map(function(c){return el("option",{value:c[0],text:lab(c)})})));
+ function addm(){var v=ni.value.trim();if(!v)return;S.mem.push(v);S.mem=S.mem.slice(-40);if(ns.value!=="auto")S.mc[v]=ns.value;save();memPanel()}
+ ni.addEventListener("keydown",function(e){if(e.key==="Enter")addm()});
+ p.appendChild(el("div",{cls:"row",style:"margin:0 0 6px"},[ni,ns,el("button",{cls:"btn",text:t("add"),onclick:addm})]));
+ var q=el("input",{id:"mq",placeholder:nl?"Zoek in geheugen\u2026":"Search memory\u2026",style:"width:100%;margin:6px 0 4px"}),lst=el("div",{});q.value=qv;
+ function draw(){lst.textContent="";var s=q.value.trim().toLowerCase(),shown=0;
+  MCATS.forEach(function(m){
+   var it=S.mem.map(function(x,n){return{x:x,n:n}}).filter(function(o){return memCat(o.x)===m[0]&&(!s||o.x.toLowerCase().indexOf(s)>=0)});
+   if(!it.length)return;shown+=it.length;
+   var d=el("details",{cls:"mcat",open:""},[el("summary",{},[el("b",{text:lab(m)}),el("span",{cls:"n",text:String(it.length)})])]);
+   it.forEach(function(o){
+    var sel=el("select",{cls:"msel",title:nl?"Verplaats naar":"Move to",onchange:function(){S.mc[o.x]=sel.value;save();memPanel()}},MCATS.map(function(c){return el("option",{value:c[0],text:lab(c)})}));sel.value=memCat(o.x);
+    d.appendChild(el("div",{cls:"li",style:"align-items:flex-start"},[el("span",{text:o.x}),sel,
+     el("button",{cls:"x1",text:"\u270e",onclick:function(){var v=prompt(nl?"Aanpassen":"Edit",o.x);if(v!==null&&v.trim()){v=v.trim();var c=S.mc[o.x];delete S.mc[o.x];if(c)S.mc[v]=c;S.mem[o.n]=v;save();memPanel()}}}),
+     el("button",{cls:"x1",text:"\u2715",onclick:function(){S.mem.splice(o.n,1);if(S.mem.indexOf(o.x)<0)delete S.mc[o.x];save();memPanel()}})]))});
+   lst.appendChild(d)});
+  if(!shown)lst.appendChild(el("p",{cls:"sub",text:S.mem.length?(nl?"Niets gevonden.":"Nothing found."):(nl?"Nog niets onthouden.":"Nothing remembered yet.")}))}
+ q.addEventListener("input",draw);p.appendChild(q);p.appendChild(lst);draw();p.scrollTop=st}
 function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
  function has(s){return String(s||"").toLowerCase().indexOf(q)>=0}
  function go(tb,fn){return function(){SQ="";if(fn)fn();tab=tb;render()}}
@@ -353,7 +376,7 @@ function searchResults(q){var nl=S.lang==="nl",box=el("div",{cls:"thread"}),n=0;
  grp(t("chats"),ch);
  grp(t("Taken"),S.tasks.filter(function(x){return has(x.title)}).map(function(x){return{t:x.title,s:x.due?dn(x.due):"",go:go("Taken")}}));
  grp(t("Agenda"),S.events.filter(function(e){return has(e.title)||has(e.place)}).map(function(e){return{t:e.title,s:dn(e.date),go:go("Agenda",function(){var d=new Date(e.date+"T12:00:00"),n2=new Date();selDay=e.date;off=S.cal==="month"?(d.getFullYear()-n2.getFullYear())*12+d.getMonth()-n2.getMonth():0})}}).concat(S.rec.filter(function(r){return has(r.title)}).map(function(r){return{t:r.title,s:nl?"wekelijks":"weekly",go:go("Agenda",function(){off=0})}})));
- grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go(tab,openSet)}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go(tab,openSet)}})));
+ grp(t("Geheugen"),S.mem.filter(has).map(function(x){return{t:x,go:go(tab,openMem)}}).concat(S.dict.filter(function(d){return has(d.a)||has(d.m)}).map(function(d){return{t:d.a+" = "+d.m,go:go(tab,openSet)}})));
  grp(t("ideas"),S.ideas.filter(function(i){return has(i.t)}).map(function(i){return{t:i.t,s:i.d?(nl?"gedaan":"done"):"",go:go("Dextra",function(){home=true})}}));
  grp(t("vault"),S.vault.filter(function(g){return gameFields(g).indexOf(q)>=0}).map(function(g){return{t:g.title,s:[g.dur,g.theme].filter(Boolean).join(" · "),go:go("Dextra",function(){home=true;vq=g.title})}}));
  grp(t("Nieuws"),((S.news&&S.news.items)||[]).filter(function(x){return has(x.title)||has(x.summary)}).map(function(x){return{t:x.title,s:x.source||"",go:function(){if(/^https:\/\//.test(x.url))window.open(x.url,"_blank")}}}));
@@ -452,7 +475,7 @@ function panel(){var p=$("#set");p.textContent="";
  var da=el("input",{placeholder:t("abbr"),style:"width:90px"}),dm=el("input",{placeholder:t("mean"),style:"flex:1;min-width:0"}),dl=el("div",{},S.dict.map(function(d,i){return el("div",{cls:"li"},[el("span",{text:d.a+" = "+d.m}),el("button",{cls:"x1",text:"✕",onclick:function(){S.dict.splice(i,1);save();panel()}})])}));
  sec(t("dict"),el("div",{},[dl,el("div",{cls:"row",style:"margin-top:8px"},[da,dm,el("button",{cls:"btn",text:"+",onclick:function(){if(da.value){S.dict.push({a:da.value,m:dm.value});save();panel()}}})])]));
  
- sec(t("Geheugen"),memNode());
+ p.appendChild(el("h3",{text:t("Geheugen")}));p.appendChild(el("button",{cls:"ghost",style:"display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px",onclick:openMem},[el("span",{text:S.lang==="nl"?"Open geheugen":"Open memory"}),el("span",{cls:"sub",text:S.mem.length+"  ›"})]));
  p.appendChild(pushSec());p.appendChild(verSec())}
 var V={Dextra:vDextra,Nieuws:vNews,Taken:vTaken,Mail:vMail,Agenda:vAgenda};
 function render(){var nv=$("#nav");nv.textContent="";nv.appendChild(el("div",{cls:"logo",text:"Dextra"}));

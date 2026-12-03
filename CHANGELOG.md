@@ -30,3 +30,7 @@
 • Geheugen zit nu in Instellingen en is geen tab meer
 • Weer-agent vergelijkt Buienradar (radar), Open-Meteo (5 modellen) en MET Norway: weer per uur, regenvensters met exacte uren en hoeveel bronnen het eens zijn
 • Dextra gebruikt amai en allez niet meer
+
+## 3 december 2026
+• Geheugenknop in Instellingen die een apart paneel opent, met de herinneringen gegroepeerd per categorie: Persoonlijk, Mensen, School en examens, Muziek en band, Projecten en ideeën, Voorkeuren en Overig
+• In dat paneel: zoeken, toevoegen met categorie (of Auto), aanpassen, verwijderen en verplaatsen naar een andere categorie
