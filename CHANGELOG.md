@@ -50,5 +50,6 @@
 • Maximum aantal meldingen per dag standaard 5 en instelbaar (3, 4, 5, 6 of 8)
 • Minimaal 20 minuten tussen twee gewone meldingen, zodat ze niet tegelijk binnenkomen
 • Instellingen: knop Controle toont wanneer de server voor het laatst keek en wat de pushdienst antwoordde, en een knop Avondbriefing nu
+• Vrijdagcheck-up: op vrijdag tussen 17:30 en 20:00 de lijst met ideeën om te kiezen wat Claude dit weekend mag bouwen (niet in vakanties). Zaterdag volgt de gewone herinnering
 • Verlopen deadlines krijgen een eigen tekst ("had al af moeten zijn")
 

@@ -167,6 +167,7 @@ const MSG = {
   eve: (m, t0) => { const t = t0.charAt(0).toLowerCase() + t0.slice(1); return m === "serieus" ? `Morgen ${t}. Tijd om af te ronden en op tijd te slapen.` : m === "coach" ? `Morgen ${t}. U bent klaar genoeg. Rond af en rust uit.` : `Morgen ${t}. Een laatste blik kan geen kwaad.`; },
   dl: (m, t, w) => { const b = w === "al" ? `${t} had al af moeten zijn.` : `${t} moet ${w} af.`; return m === "serieus" ? b : m === "coach" ? `${b} Eén stap vandaag is genoeg om te starten.` : `${b} Nog niets afgevinkt.`; },
   ideas: (m, c) => (c > 0 ? (m === "coach" ? `Het weekend. ${c} ideeën wachten op u. Kies wat Claude mag bouwen.` : `Het weekend. ${c} ideeën liggen te wachten. Kiest u wat Claude mag bouwen?`) : "Het weekend. Heeft u ideeën voor Dextra?"),
+  ideasFri: (m, c) => (m === "coach" ? `Vrijdag. ${c} ideeën wachten op u. Kies wat Claude dit weekend mag bouwen.` : `Vrijdag. ${c} ideeën liggen te wachten. Kiest u wat Claude dit weekend mag bouwen?`),
   vac: () => "De vakantie is begonnen. Wat wilt u deze dagen doen of afwerken?",
 };
 export function plan(st, now) {
@@ -190,6 +191,7 @@ export function plan(st, now) {
   if (on("ideas")) {
     const cnt = (st.ideas || []).filter((i) => !i.d).length, cur = HOL.find((r) => now.date >= r[0] && now.date <= r[1]);
     const dd = cur ? diff(now.date, cur[0]) : -1;
+    if (now.dow === 5 && !cur && cnt > 0 && win(1050, 150)) C.push({ k: "ideas:" + now.date, p: 6, text: MSG.ideasFri(mode, cnt) });
     if ((now.dow === 6 && win(600, 240)) || (cur && dd > 0 && dd % 3 === 0 && win(630, 240))) C.push({ k: "ideas:" + now.date, p: 6, text: MSG.ideas(mode, cnt) });
   }
   if (on("wake") && pn.brief === false && st.lastOpen !== now.date) {
