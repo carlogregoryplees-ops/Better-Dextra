@@ -1,7 +1,7 @@
 import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
 
-const VERSIE = "2026-12-03-b";
+const VERSIE = "2026-12-04";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -125,6 +125,15 @@ async function weer2(place) {
   };
 }
 
+// Neerslag per 5 minuten voor de komende twee uur (Buienradar), voor de regenmelding.
+async function rainSoon(place) {
+  const p = PLC[place] || PLC.Mol;
+  const tx = await (await jget(`https://gpsgadget.buienradar.nl/data/raintext?lat=${p[0]}&lon=${p[1]}`, 60, 6000)).text();
+  const rows = tx.trim().split(/\r?\n/).map((l) => { const [v, tm] = l.split("|"); const n = parseInt(v, 10); return { tm: (tm || "").trim(), mm: n > 0 ? Math.pow(10, (n - 109) / 32) : 0 }; }).filter((x) => /^\d\d:\d\d$/.test(x.tm));
+  if (!rows.length) throw new Error("geen radardata");
+  return rows;
+}
+
 // Onthoudt (zolang de worker warm is) welk model werkt en welke denkinstelling geaccepteerd wordt.
 const MEM = { good: null, noThink: new Set() };
 
@@ -223,9 +232,9 @@ async function newsJob(env) {
 }
 
 export default {
-  // Cron draait om de 30 minuten. Tussen 06:00 en 09:00 (Belgische tijd) wordt het nieuws van vandaag eenmalig gebouwd, en elke run kijkt of er een heads-up verstuurd moet worden.
+  // Cron draait om de 5 minuten. Tussen 06:00 en 09:00 (Belgische tijd) wordt het nieuws van vandaag eenmalig gebouwd, en elke run kijkt of er een heads-up verstuurd moet worden.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.all([newsJob(env).catch(() => {}), tick(env, weer2).catch(() => {})]));
+    ctx.waitUntil(Promise.all([newsJob(env).catch(() => {}), tick(env, weer2, rainSoon).catch(() => {})]));
   },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);

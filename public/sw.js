@@ -23,3 +23,9 @@ self.addEventListener("push",function(e){e.waitUntil((async function(){
   await self.registration.showNotification(title,{body:body,tag:tag,icon:"/icon-192.png",badge:"/icon-192.png",data:{url:url}});
 })())});
 self.addEventListener("notificationclick",function(e){e.notification.close();var url=(e.notification.data&&e.notification.data.url)||"/";e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(function(cl){for(var i=0;i<cl.length;i++){if("focus" in cl[i]){cl[i].postMessage({go:url});return cl[i].focus()}}return self.clients.openWindow(url)}))});
+function ub(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+self.addEventListener("pushsubscriptionchange",function(e){e.waitUntil((async function(){try{
+  var old=e.oldSubscription&&e.oldSubscription.endpoint,sub=e.newSubscription;
+  if(!sub){var k=(await (await fetch("/api/push/pubkey",{cache:"no-store"})).json()).key;sub=await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub(k)})}
+  if(old&&sub)await fetch("/api/push/resub",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({old:old,endpoint:sub.endpoint,keys:sub.toJSON().keys})})
+}catch(x){}})())});

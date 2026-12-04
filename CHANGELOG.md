@@ -39,3 +39,16 @@
 • Meldingen: de tekst reist nu versleuteld mee in de push zelf, de app herstelt een verlopen abonnement vanzelf en de testknop toont wat de pushdienst antwoordt
 • Ochtendbriefing als melding (weer, agenda, toets of examen, taken) op een tijd naar keuze, standaard 07:00. Tikken op de melding opent de app bij de briefing. Knop "Briefing nu als melding" om het te testen
 
+## 4 december 2026
+• Meldingen worden nu altijd met hoge prioriteit verstuurd, zodat de iPhone ze meteen toont en niet pas wanneer de app opent
+• De server controleert om de 5 minuten (voorheen 30), dus een melding komt op het uur dat bij het tijdvenster hoort
+• Een verlopen abonnement wordt door de service worker zelf hersteld, zonder dat de app open hoeft
+• Een melding telt pas als de pushdienst ze aannam, anders probeert de server het 5 minuten later opnieuw
+• Ochtendbriefing standaard 06:30 (u staat om 06:20 op), "Al wakker?" standaard rond 06:35 op schooldagen
+• Nieuw: avondbriefing om 20:00 (morgen op de agenda, toets of examen, weer van morgen, taken). Instelbaar
+• Nieuw: regenmelding als het droog is en de regen binnen 45 minuten begint (Buienradar, per 5 minuten). Schooldagen 06:30 tot 08:00 en 15:45 tot 18:00, vrije dagen 09:00 tot 20:30. Maximaal 2 per dag, 3 uur tussenruimte
+• Maximum aantal meldingen per dag standaard 5 en instelbaar (3, 4, 5, 6 of 8)
+• Minimaal 20 minuten tussen twee gewone meldingen, zodat ze niet tegelijk binnenkomen
+• Instellingen: knop Controle toont wanneer de server voor het laatst keek en wat de pushdienst antwoordde, en een knop Avondbriefing nu
+• Verlopen deadlines krijgen een eigen tekst ("had al af moeten zijn")
+

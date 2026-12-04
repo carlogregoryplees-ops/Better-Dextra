@@ -40,13 +40,17 @@ export async function encryptPayload(p256dh, auth, text) {
   const hdr = new Uint8Array(21); hdr.set(salt, 0); new DataView(hdr.buffer).setUint32(16, 4096); hdr[20] = as.length;
   return concat(hdr, as, ct);
 }
-async function sendTo(env, push, s, payload, urgent) {
+async function sendTo(env, push, s, payload, ttl) {
   const o = await vapid(env);
   const jwt = await jwtFor(o, new URL(s.endpoint).origin, push.origin || "https://better-dextra.workers.dev");
-  const headers = { TTL: "7200", Urgency: urgent ? "high" : "normal", Authorization: "vapid t=" + jwt + ", k=" + o.pub };
+  const headers = { TTL: String(ttl || 7200), Urgency: "high", Authorization: "vapid t=" + jwt + ", k=" + o.pub };
   let body = "";
   if (s.p256dh && s.auth) { body = await encryptPayload(s.p256dh, s.auth, JSON.stringify(payload)); headers["Content-Encoding"] = "aes128gcm"; headers["Content-Type"] = "application/octet-stream"; }
   return fetch(s.endpoint, { method: "POST", headers, body });
+}
+// Kleine logboek in KV: wanneer de server voor het laatst keek en wat de pushdienst antwoordde. Het logboek mag het sturen nooit blokkeren.
+async function logDiag(env, fn) {
+  try { const raw = await env.STATE.get("pushdiag"), d = raw ? JSON.parse(raw) : { sent: [] }; if (fn(d) !== false) await env.STATE.put("pushdiag", JSON.stringify(d)); } catch (e) { /* negeren */ }
 }
 // Geeft per abonnement de status van de pushdienst terug, zodat een weigering zichtbaar wordt.
 export async function notify(env, body, tag, opt) {
@@ -56,7 +60,7 @@ export async function notify(env, body, tag, opt) {
     if (!(s.p256dh && s.auth)) await env.STATE.put("hu:" + s.id, JSON.stringify(payload), { expirationTtl: 3600 });
     let dead = false;
     try {
-      const r = await sendTo(env, push, s, payload, o.urgent);
+      const r = await sendTo(env, push, s, payload, o.ttl);
       let t = ""; if (r.status >= 300) { try { t = (await r.text()).slice(0, 160); } catch (e) { /* geen tekst */ } }
       out.push({ s: r.status, t, enc: !!(s.p256dh && s.auth) });
       if (r.status === 404 || r.status === 410) dead = true;
@@ -64,6 +68,7 @@ export async function notify(env, body, tag, opt) {
     if (!dead) keep.push(s);
   }
   if (keep.length !== push.subs.length) { push.subs = keep; await env.STATE.put("push", JSON.stringify(push)); }
+  await logDiag(env, (d) => { d.sent = [{ at: Date.now(), tag: payload.tag, codes: out.map((x) => x.s) }, ...(d.sent || [])].slice(0, 12); });
   return out;
 }
 
@@ -75,9 +80,24 @@ export async function handlePush(req, env, u, weerFn) {
     const m = await env.STATE.get("hu:" + id);
     return J(m ? JSON.parse(m) : {});
   }
+  // De publieke VAPID-sleutel is geen geheim. Een verlopen abonnement wordt door de service worker zelf vervangen, zonder dat de app open hoeft: het oude eindpunt is het bewijs.
+  if (u.pathname === "/api/push/pubkey") return J({ key: (await vapid(env)).pub });
+  if (u.pathname === "/api/push/resub" && req.method === "POST") {
+    try {
+      const b = await req.json();
+      if (typeof b.endpoint !== "string" || !/^https:\/\//.test(b.endpoint) || typeof b.old !== "string" || !b.old) return J({ error: "ongeldig" }, 400);
+      const push = await loadPush(env), ex = push.subs.find((s) => s.endpoint === b.old);
+      if (!ex) return J({ error: "onbekend" }, 404);
+      const kk = b.keys && typeof b.keys.p256dh === "string" && typeof b.keys.auth === "string" ? { p256dh: b.keys.p256dh, auth: b.keys.auth } : null;
+      ex.endpoint = b.endpoint; ex.id = await sha32(b.endpoint); ex.ts = Date.now(); if (kk) Object.assign(ex, kk);
+      await env.STATE.put("push", JSON.stringify(push));
+      return J({ ok: true });
+    } catch (e) { return J({ error: "ongeldig" }, 400); }
+  }
   if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
   if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
   try {
+    if (u.pathname === "/api/push/diag") { const push = await loadPush(env), raw = await env.STATE.get("pushdiag"), d = raw ? JSON.parse(raw) : {}; return J({ subs: push.subs.length, res: d.res || null, at: d.at || null, sent: d.sent || [] }); }
     if (u.pathname === "/api/push/key") return J({ key: (await vapid(env)).pub });
     if (u.pathname === "/api/push/sub" && req.method === "POST") {
       const b = await req.json();
@@ -97,14 +117,16 @@ export async function handlePush(req, env, u, weerFn) {
       return J({ ok: true });
     }
     if (u.pathname === "/api/push/test" && req.method === "POST") {
-      const codes = await notify(env, "Testmelding. Dextra werkt.", "test" + Date.now(), { urgent: true });
+      const codes = await notify(env, "Testmelding. Dextra werkt.", "test" + Date.now(), {});
       return J({ ok: true, codes });
     }
     if (u.pathname === "/api/push/brief" && req.method === "POST") {
       const raw = await env.STATE.get("state");
       if (!raw) return J({ error: "nog geen gegevens opgeslagen" }, 409);
-      const text = await briefing(JSON.parse(raw), nowBE(), weerFn);
-      const codes = await notify(env, text, "brieftest" + Date.now(), { url: "/?open=briefing", urgent: true, title: "Ochtendbriefing" });
+      let b = {}; try { b = await req.json(); } catch (e) { /* leeg */ }
+      const eve = b && b.kind === "eve", st = JSON.parse(raw);
+      const text = eve ? await briefingEve(st, nowBE(), weerFn) : await briefing(st, nowBE(), weerFn);
+      const codes = await notify(env, text, "brieftest" + Date.now(), { url: "/?open=briefing", title: eve ? "Avondbriefing" : "Ochtendbriefing" });
       return J({ ok: true, text, codes });
     }
     return J({ error: "onbekend adres" }, 404);
@@ -143,7 +165,7 @@ const MSG = {
   wake: (m, v) => (m === "serieus" ? "Goeiemorgen. Uw briefing staat klaar." : m === "coach" ? "Goeiemorgen. Klaar voor een goede dag?" : v ? "Al wakker? Het is vakantie, maar de dag loopt toch." : "Al wakker? De dag is al begonnen."),
   prep: (m, t, n) => (m === "serieus" ? `${t} over ${n} dagen. Hoever staat u?` : m === "coach" ? `${t} over ${n} dagen. Pak vandaag één onderdeel. Welk wordt het?` : `Al aan het voorbereiden voor ${t}? Nog ${n} dagen.`),
   eve: (m, t0) => { const t = t0.charAt(0).toLowerCase() + t0.slice(1); return m === "serieus" ? `Morgen ${t}. Tijd om af te ronden en op tijd te slapen.` : m === "coach" ? `Morgen ${t}. U bent klaar genoeg. Rond af en rust uit.` : `Morgen ${t}. Een laatste blik kan geen kwaad.`; },
-  dl: (m, t, w) => (m === "serieus" ? `${t} moet ${w} af.` : m === "coach" ? `${t} moet ${w} af. Eén stap vandaag is genoeg om te starten.` : `${t} moet ${w} af. Nog niets afgevinkt.`),
+  dl: (m, t, w) => { const b = w === "al" ? `${t} had al af moeten zijn.` : `${t} moet ${w} af.`; return m === "serieus" ? b : m === "coach" ? `${b} Eén stap vandaag is genoeg om te starten.` : `${b} Nog niets afgevinkt.`; },
   ideas: (m, c) => (c > 0 ? (m === "coach" ? `Het weekend. ${c} ideeën wachten op u. Kies wat Claude mag bouwen.` : `Het weekend. ${c} ideeën liggen te wachten. Kiest u wat Claude mag bouwen?`) : "Het weekend. Heeft u ideeën voor Dextra?"),
   vac: () => "De vakantie is begonnen. Wat wilt u deze dagen doen of afwerken?",
 };
@@ -155,9 +177,9 @@ export function plan(st, now) {
   (st.events || []).forEach((e) => {
     if (on("ev") && e.date === now.date && /^\d\d:\d\d$/.test(e.time || "")) { const s = +e.time.slice(0, 2) * 60 + +e.time.slice(3); if (win(s - 90, 60)) C.push({ k: "ev:" + e.title + e.time, p: 1, text: `${e.title} om ${e.time}.` }); }
   });
-  if (on("prep")) u.filter((o) => o.k !== "dl" && o.n === 1).forEach((o) => { if (win(1170, 120)) C.push({ k: "eve:" + o.date + o.t, p: 2, text: MSG.eve(mode, o.t) }); });
+  if (on("prep") && pn.evb === false) u.filter((o) => o.k !== "dl" && o.n === 1).forEach((o) => { if (win(1170, 120)) C.push({ k: "eve:" + o.date + o.t, p: 2, text: MSG.eve(mode, o.t) }); });
   if (on("dl")) u.filter((o) => o.k === "dl" && o.n >= -2 && o.n <= 2).forEach((o) => {
-    if (win(free ? 660 : 1020, 240)) C.push({ k: "dl:" + o.date + o.t, p: 3, text: MSG.dl(mode, o.t, o.n <= 0 ? "vandaag" : o.n === 1 ? "morgen" : DAYS[new Date(o.date + "T12:00:00Z").getUTCDay()]) });
+    if (win(free ? 660 : 1020, 240)) C.push({ k: "dl:" + o.date + o.t, p: 3, text: MSG.dl(mode, o.t, o.n < 0 ? "al" : o.n === 0 ? "vandaag" : o.n === 1 ? "morgen" : DAYS[new Date(o.date + "T12:00:00Z").getUTCDay()]) });
   });
   if (on("prep")) {
     const o = u.find((x) => x.k !== "dl" && x.n >= 2 && x.n <= 7 && (!vac || x.n <= 2));
@@ -172,7 +194,7 @@ export function plan(st, now) {
   }
   if (on("wake") && pn.brief === false && st.lastOpen !== now.date) {
     const opens = st.opens || {}, same = Object.keys(opens).sort().slice(-14).filter((k) => { const d = new Date(k + "T12:00:00Z").getUTCDay(); return (d === 0 || d === 6 || inR(HOL, k) || inR(FD, k)) === free; }).map((k) => opens[k]);
-    const base = same.length >= 3 ? median(same) : free ? 570 : 450;
+    const base = same.length >= 3 ? median(same) : free ? 570 : 380;
     if (win(base + 15, 120)) C.push({ k: "wake:" + now.date, p: 7, text: MSG.wake(mode, vac) });
   }
   return C.sort((a, b) => a.p - b.p);
@@ -197,29 +219,88 @@ export async function briefing(st, now, weerFn) {
   else if (tk.length) L.push("Open taken: " + tk.length + ".");
   return L.join("\n");
 }
-export async function tick(env, weerFn) {
+export async function briefingEve(st, now, weerFn) {
+  const L = ["Goeienavond Carlo."], tm = addDays(now.date, 1), place = st.place || "Mol";
+  const ev = [...(st.events || []).filter((e) => e.date === tm), ...recOn(st, tm, (now.dow + 1) % 7)].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  L.push("Morgen: " + (ev.length ? ev.slice(0, 4).map((e) => (e.time ? e.time + " " : "") + e.title).join(", ") + (ev.length > 4 ? " en " + (ev.length - 4) + " meer" : "") + "." : "niets gepland."));
+  const u = ups(st, now.date, 4), t1 = u.filter((o) => o.k !== "dl" && o.n >= 1)[0];
+  if (t1) L.push(t1.n === 1 ? MSG.eve(modeOf(st, u), t1.t) : t1.t + " is over " + t1.n + " dagen.");
+  try {
+    const w = await weerFn(place), d = (w.dagen || [])[1];
+    const reg = (w.venster || []).filter((v) => v.dag === "morgen").slice(0, 2).map((v) => "van " + v.van + " tot " + v.tot);
+    let s = "Weer " + place + " morgen: ";
+    if (d && d.tmax != null) s += (d.omschr ? String(d.omschr).toLowerCase() + ", " : "") + (d.tmin != null ? Math.round(d.tmin) + " tot " : "") + Math.round(d.tmax) + "°. ";
+    s += reg.length ? "Regen " + reg.join(" en ") + "." : (w.uren || []).some((x) => x.dag === "morgen") ? "Droog volgens de bronnen." : "";
+    if (s.trim() !== "Weer " + place + " morgen:") L.push(s.trim());
+  } catch (e) { /* briefing zonder weer */ }
+  const tk = (st.tasks || []).filter((x) => !x.done), due = tk.filter((x) => x.due && x.due <= tm);
+  if (due.length) L.push("Morgen af: " + due.slice(0, 2).map((x) => x.title).join(", ") + ".");
+  else if (tk.length) L.push("Open taken: " + tk.length + ".");
+  return L.join("\n");
+}
+
+// ---- Tijden, regenmelding en de tick zelf (draait om de 5 minuten)
+const tmin = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+const hm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const tOf = (s, d) => (/^\d\d:\d\d$/.test(s || "") ? tmin(s) : d);
+// Oudere app-versies kennen de nieuwe standaardwaarden nog niet. De server past ze zelf toe, zodat meldingen niet wachten tot de app opent.
+function pnOf(p0) { const p = { ...(p0 || {}) }; if (!p.v) { if (!p.bt || p.bt === "07:00") p.bt = "06:30"; if (!p.max || p.max < 5) p.max = 5; } return p; }
+const isFree = (date, dow) => dow === 0 || dow === 6 || inR(HOL, date) || inR(FD, date);
+// Regenmeldingen alleen als u waarschijnlijk buiten bent: op schooldagen 06:30 tot 08:00 en 15:45 tot 18:00, op vrije dagen 09:00 tot 20:30.
+const rainWin = (now, free) => (free ? now.min >= 540 && now.min <= 1230 : (now.min >= 390 && now.min <= 480) || (now.min >= 945 && now.min <= 1080));
+// rows: neerslag per 5 minuten (mm/u) vanaf nu. Geeft iets terug als het nu droog is en de regen binnen 45 minuten begint.
+export function rainAlert(rows, now) {
+  const r = rows.map((x) => ({ m: tmin(x.tm), mm: x.mm })).filter((x) => x.m >= now.min - 5);
+  if (r.length < 3 || r[0].mm >= 0.1) return null;
+  let i = 1;
+  while (i < r.length && !(r[i].mm >= 0.1 && (i === r.length - 1 || r[i + 1].mm >= 0.1))) i++;
+  if (i >= r.length || r[i].m - now.min > 45) return null;
+  let j = i, dry = 0, last = i, peak = 0;
+  for (; j < r.length; j++) { if (r[j].mm >= 0.1) { last = j; dry = 0; peak = Math.max(peak, r[j].mm); } else if (++dry >= 3) break; }
+  return { start: r[i].m, dur: r[last].m - r[i].m + 5, atEnd: last === r.length - 1, kind: peak < 0.5 ? "licht" : peak < 2.5 ? "matig" : "stevig" };
+}
+const rainText = (mode, place, a) => {
+  const s = `Regen in ${place} vanaf ${hm(a.start)}, ${a.kind}, ${a.atEnd ? "minstens" : "ongeveer"} ${a.dur} minuten.`;
+  return mode === "serieus" ? s : mode === "coach" ? s + " Plan uw vertrek erna of neem een regenjas mee." : s + " Een jas is geen overbodige luxe.";
+};
+async function tick2(env, weerFn, rainFn) {
   if (!env.STATE) return "geen KV";
+  const now = nowBE();
+  if (now.min < 360 || now.min >= 1320) return "stille uren";
   const push = await loadPush(env);
   if (!push.subs.length) return "geen abonnementen";
   const raw = await env.STATE.get("state");
   if (!raw) return "geen state";
-  const st = JSON.parse(raw), pn = st.pn || {};
+  const st0 = JSON.parse(raw), pn = pnOf(st0.pn), st = { ...st0, pn };
   if (pn.on === false) return "uitgeschakeld";
-  const now = nowBE();
-  if (now.min < 360 || now.min >= 1320) return "stille uren";
   const lg = JSON.parse((await env.STATE.get("pushlog")) || "null"), L = lg && lg.date === now.date ? lg : { date: now.date, sent: [] };
-  const bt = /^\d\d:\d\d$/.test(pn.bt || "") ? +pn.bt.slice(0, 2) * 60 + +pn.bt.slice(3) : 420, bk = "brief:" + now.date;
-  if (pn.brief !== false && weerFn && now.min >= bt && now.min <= bt + 120 && !L.sent.includes(bk)) {
-    await notify(env, await briefing(st, now, weerFn), bk, { url: "/?open=briefing", urgent: true, title: "Ochtendbriefing" });
-    L.sent.push(bk);
+  // Een melding telt pas als de pushdienst ze aannam. Wordt ze geweigerd, dan probeert de volgende tick het opnieuw.
+  const fire = async (k, text, opt, extra) => {
+    const codes = await notify(env, text, k, opt);
+    if (!codes.some((c) => c.s >= 200 && c.s < 300)) return "mislukt: " + k + " " + (codes.map((c) => c.s).join(",") || "geen abonnement");
+    L.sent.push(k); L.last = now.min; Object.assign(L, extra || {});
     await env.STATE.put("pushlog", JSON.stringify(L), { expirationTtl: 172800 });
-    return "verstuurd: " + bk;
-  }
-  if (L.sent.length >= (pn.max || 3)) return "maximum bereikt";
+    return "verstuurd: " + k + " " + codes.map((c) => c.s).join(",");
+  };
+  const bt = tOf(pn.bt, 390), bk = "brief:" + now.date;
+  if (pn.brief !== false && weerFn && now.min >= bt && now.min <= bt + 120 && !L.sent.includes(bk)) return fire(bk, await briefing(st, now, weerFn), { url: "/?open=briefing", title: "Ochtendbriefing" });
+  const et = tOf(pn.et, 1200), ek = "evb:" + now.date;
+  if (pn.evb !== false && weerFn && now.min >= et && now.min <= Math.min(et + 90, 1310) && !L.sent.includes(ek)) return fire(ek, await briefingEve(st, now, weerFn), { url: "/?open=briefing", title: "Avondbriefing" });
+  if (L.sent.length >= (pn.max || 5)) return "maximum bereikt";
   const c = plan(st, now).find((x) => !L.sent.includes(x.k));
+  if (c && c.p === 1) return fire(c.k, c.text, {});
+  if (pn.rain !== false && rainFn && rainWin(now, isFree(now.date, now.dow)) && L.sent.filter((k) => k.startsWith("rain:")).length < 2 && (L.rainAt == null || now.min - L.rainAt >= 180)) {
+    let a = null;
+    try { a = rainAlert(await rainFn(st.place || "Mol"), now); } catch (e) { /* geen radardata, dan geen regenmelding */ }
+    if (a) return fire("rain:" + now.date + ":" + hm(a.start), rainText(modeOf(st, ups(st, now.date, 14)), st.place || "Mol", a), { ttl: 1800 }, { rainAt: now.min });
+  }
   if (!c) return "niets te melden";
-  await notify(env, c.text, c.k);
-  L.sent.push(c.k);
-  await env.STATE.put("pushlog", JSON.stringify(L), { expirationTtl: 172800 });
-  return "verstuurd: " + c.k;
+  if (L.last != null && now.min - L.last < 20) return "wacht (20 minuten tussenruimte)";
+  return fire(c.k, c.text, {});
+}
+export async function tick(env, weerFn, rainFn) {
+  let res;
+  try { res = await tick2(env, weerFn, rainFn); } catch (e) { res = "fout: " + String((e && e.message) || e).slice(0, 140); }
+  if (env.STATE) await logDiag(env, (d) => { const t = Date.now(); if (d.res === res && d.at && t - d.at < 29 * 6e4) return false; d.res = res; d.at = t; return true; });
+  return res;
 }
