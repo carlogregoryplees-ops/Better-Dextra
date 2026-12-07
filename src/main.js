@@ -1,7 +1,7 @@
 import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
 
-const VERSIE = "2026-12-04";
+const VERSIE = "2026-12-07";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -157,6 +157,48 @@ async function call(env, m, prompt, think, images) {
   return text;
 }
 
+// ---- Web-zoeken: Gemini met Google Search grounding. Op het gratis niveau werkt dat met de 2.5-modellen, niet met 3.x.
+function jsonObj(t) {
+  const s = String(t || "").replace(/```json|```/g, "");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+}
+function wantSearch(t) {
+  const o = jsonObj(t);
+  return o && typeof o.search === "string" && o.search.trim() ? o.search.trim().slice(0, 200) : "";
+}
+async function grounded(env, prompt, q, images) {
+  const extra = `\n\nLIVE WEB SEARCH: search Google for: "${q}". Base every current fact on the search results, give concrete details (dates, numbers, names) and never invent anything the results do not say. If the results do not answer the question, say so. Respond ONLY with the JSON format described above ({"reply":string,"actions":[...]}), without a "search" field.`;
+  const models = [...new Set([env.GEMINI_SEARCH_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"].filter(Boolean))];
+  const errs = [];
+  for (const m of models) {
+    try {
+      const gen = { temperature: 0.3, maxOutputTokens: 4000 };
+      if (m.startsWith("gemini-2.5")) gen.thinkingConfig = { thinkingBudget: 0 };
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt + extra }, ...(images || []).map((i) => ({ inlineData: { mimeType: i.mime, data: i.data } }))] }], tools: [{ google_search: {} }], generationConfig: gen }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error((j.error && j.error.message) || "status " + r.status);
+      const c = (j.candidates || [])[0] || {};
+      const text = ((c.content || {}).parts || []).map((p) => p.text || "").join("");
+      if (!text) throw new Error("leeg antwoord");
+      const seen = new Set(), sources = [];
+      for (const g of ((c.groundingMetadata || {}).groundingChunks || [])) {
+        const w = g.web; if (!w || !w.uri || seen.has(w.title || w.uri)) continue;
+        seen.add(w.title || w.uri); sources.push({ title: w.title || "bron", url: w.uri });
+      }
+      const o = jsonObj(text);
+      const out = o && typeof o.reply === "string" ? JSON.stringify({ reply: o.reply, actions: Array.isArray(o.actions) ? o.actions : [] }) : JSON.stringify({ reply: text.trim(), actions: [] });
+      return { text: out, model: m + " + Google Search", sources: sources.slice(0, 6) };
+    } catch (e) { errs.push(m + ": " + String((e && e.message) || e).slice(0, 160)); }
+  }
+  throw new Error(errs.join(" | "));
+}
+
 // Chat via Google Gemini (gratis niveau). Zonder GEMINI_API_KEY valt alles terug op index.js.
 async function gemini(env, prompt, images) {
   if (typeof prompt !== "string" || !prompt || prompt.length > 60000) throw new Error("ongeldige vraag");
@@ -273,7 +315,17 @@ export default {
         const t0 = Date.now();
         const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 4).filter((i) => i && /^image\/(jpeg|png|webp|gif)$/.test(i.mime) && typeof i.data === "string" && i.data.length < 5000000);
         const r = await gemini(env, b.prompt, imgs);
-        return J({ text: r.text, model: r.model, ms: Date.now() - t0 });
+        const q = wantSearch(r.text);
+        if (!q) return J({ text: r.text, model: r.model, ms: Date.now() - t0 });
+        try {
+          const g = await grounded(env, b.prompt, q, imgs);
+          return J({ text: g.text, model: g.model, sources: g.sources, searched: q, ms: Date.now() - t0 });
+        } catch (e) {
+          // Zoeken lukt niet (bv. daglimiet van het gratis niveau): antwoord uit eigen kennis, met eerlijke melding.
+          const p2 = b.prompt + `\n\nA live web search for "${q}" was needed but is unavailable right now (${String((e && e.message) || e).slice(0, 120)}). Do NOT return a "search" field. Answer from your general knowledge where that is reliable, and say clearly in the reply that you could not check current online sources just now. Never present guesses about recent events, prices or results as facts.`;
+          const r2 = await gemini(env, p2, imgs);
+          return J({ text: r2.text, model: r2.model, searched: q, searchError: true, ms: Date.now() - t0 });
+        }
       } catch (e) {
         return J({ error: String((e && e.message) || e) }, 502);
       }

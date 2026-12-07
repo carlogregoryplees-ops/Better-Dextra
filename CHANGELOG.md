@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07
+
+• Dextra is nu een volwaardige assistent: beantwoordt ook algemene vragen uit eigen kennis, niet enkel weer, nieuws en app-info.
+• Web zoeken via Google Search (Gemini 2.5, gratis niveau) wanneer actuele info nodig is, met bronnen onder het antwoord.
+• Lukt zoeken niet (bv. daglimiet), dan antwoordt Dextra uit eigen kennis en meldt dat eerlijk.
+
 ## v1 (27 november 2026)
 • Dextra-pagina met chat, nieuws, taken, mail (nog niet gekoppeld), agenda, weer en klok
 • Weer-agent: weerbericht en vijfdaagse van Buienradar, neerslag per 5 minuten voor Mol, Geel en Hulshout
