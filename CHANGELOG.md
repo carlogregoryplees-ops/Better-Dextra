@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08f
+
+• Ochtendbriefing: bij de eerste keer openen tussen 6 en 10 uur groot op het scherm in een vak; na Gelezen krimpt ze naar het briefingvak. Eén keer per dag, gesynct tussen toestellen.
+• Avondbriefing: tussen 20 en 22 uur compact onder de groet.
+• Mailfilters en de keuze iCloud/Gmail worden nu ook gesynct tussen toestellen.
+
 ## 2026-12-08e
 
 • Mail: schakelaar Alles / iCloud / Gmail met aantal ongelezen per account; het mailvak op het voorblad volgt de keuze.

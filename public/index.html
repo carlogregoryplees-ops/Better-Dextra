@@ -65,6 +65,18 @@ main{padding:0 var(--pad) 70px;max-width:1320px;margin:0 auto}
 .hero{min-height:calc(100vh - 76px);display:flex;flex-direction:column;justify-content:center;padding:8px 0 26px}
 .greet{text-align:center;margin-bottom:26px}
 .greet h1{font-size:clamp(30px,4.4vw,46px);color:var(--acc)}
+.bl{max-width:620px;margin:14px auto 0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14.5px;line-height:1.45}
+.bl b{color:var(--acc);font-weight:600;white-space:nowrap}.bl .bx{grid-column:1/-1;color:var(--mute)}
+#bline:empty{display:none}#bline .bl{animation:pop .4s ease}
+#bov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,6,10,0);backdrop-filter:blur(0);transition:background .45s,backdrop-filter .45s}
+#bov.on{background:rgba(20,6,10,.55);backdrop-filter:blur(10px)}
+#bov .bcard{background:var(--card,var(--bg));color:var(--ink);border-radius:28px;padding:34px 36px 28px;width:min(640px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.35);opacity:0;transform:translateY(24px) scale(.96);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .45s}
+#bov.on .bcard{opacity:1;transform:none}
+#bov .bcard h2{font-size:clamp(28px,4vw,38px);color:var(--acc);margin:0}
+#bov .bcard .bl{margin:22px 0 26px;font-size:16px;gap:10px 18px;max-width:none}
+#bov .bcard .btn{width:100%;padding:14px;font-size:16px}
+@keyframes bpulse{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 4px var(--acc)}}.bpulse{animation:bpulse 1.6s ease}
+@media(max-width:600px){#bov .bcard{padding:26px 22px 22px;border-radius:24px}#bov .bcard .bl{font-size:15px;grid-template-columns:1fr;gap:2px}#bov .bcard .bl b{margin-top:8px}.bl{font-size:13px;gap:3px 10px;margin-top:10px}}
 .heroGrid{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:22px;align-items:end}
 #chatCol{display:flex;flex-direction:column;justify-content:flex-end;min-height:390px;min-width:0}
 .ctb{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
@@ -347,7 +359,7 @@ main{padding:0 var(--pad) 70px;max-width:1320px;margin:0 auto}
 <button id="newver" style="display:none"></button>
 <main>
  <section class="hero">
-  <div class="greet"><h1 id="greet"></h1><p class="sub" id="dline"></p></div>
+  <div class="greet"><h1 id="greet"></h1><p class="sub" id="dline"></p><div id="bline"></div></div>
   <div class="heroGrid">
    <article class="w" id="wCal"></article>
    <div id="chatCol"></div>
@@ -384,7 +396,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-08e";
+var CV="2026-12-08f";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -420,7 +432,7 @@ function fixup(){
  if(!S.seeded.vault){S.seeded.vault=1;SEED.forEach(function(g){if(!S.vault.some(function(v){return v.title===g.title}))S.vault.push(Object.assign({id:uid(),tags:[],mat:"",rules:"",note:"",dur:"",size:"",age:"",theme:"",wip:false,ts:Date.now()},g))})}
  var lim=Date.now()-7*864e5;S.chats=S.chats.filter(function(c){return c.keep||c.ts>lim});
  if(["auto","sarcastisch","serieus","coach"].indexOf(S.mode)<0)S.mode="auto"}
-var D={mc:{},dc:{},lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,brief:true,bt:"06:30",et:"20:00",evb:true,rain:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:5,v:2}};
+var D={mailImp:[],mailIgn:[],mailAcc:"all",briefSeen:"",mc:{},dc:{},lang:"nl",tone:"dry",theme:"auto",place:"Mol",tz:"Europe/Brussels",cal:"month",tasks:[],events:[],dict:[],mem:[],notes:[],agents:[],chat:[],chats:[],brief:null,news:null,wv:"dag",rec:[],mode:"auto",ideas:[],vault:[],seeded:{},opens:{},lastOpen:"",pn:{on:true,brief:true,bt:"06:30",et:"20:00",evb:true,rain:true,wake:true,prep:true,dl:true,ideas:true,ev:true,vac:true,max:5,v:2}};
 var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false,timer=null,cur=null,selDay=null,bk=(new Date().getHours()<15?"m":"e");
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
@@ -741,7 +753,31 @@ function labels(){$("#hVault").textContent=L("Spellenkluis","Game vault");$("#hT
  $("#vAll").textContent=$("#tAll").textContent=L("Alles bekijken ›","See all ›");$("#hint").textContent=L("↓ scroll voor je spellen, taken en meer","↓ scroll for games, tasks and more")}
 
 /* ---------- hero: begroeting en chat ---------- */
-function hero(){$("#greet").textContent=greet();var ho=holOn(todayK());
+function bHour(){return +new Date().toLocaleString("en-GB",{hour:"2-digit",hour12:false,timeZone:"Europe/Brussels"})}
+function bToday(){return new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Brussels"})}
+function briefNode(k){var g=el("div",{cls:"bl"});
+ briefText(k).split("\n").forEach(function(line,i){if(i===0)line=line.replace(/^(Goedemorgen|Goedenavond|Good morning|Good evening) Carlo\.\s*/,"");
+  var m=line.match(/^([A-Za-zÀ-ÿ]{3,12}):\s([\s\S]*)$/);
+  if(m){g.appendChild(el("b",{text:m[1]}));g.appendChild(el("span",{text:m[2]}))}else if(line.trim())g.appendChild(el("span",{cls:"bx",text:line}))});
+ return g}
+var BO=null,BOt=null;
+function briefDue(){var h=bHour();return h>=6&&h<10&&S.briefSeen!==bToday()}
+function briefCard(){var c=el("div",{cls:"bcard"},[
+  el("div",{cls:"sub",style:"font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px",text:L("Ochtendbriefing","Morning briefing")+" · "+new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Brussels"})}),
+  el("h2",{text:L("Goedemorgen, Carlo.","Good morning, Carlo.")}),briefNode("m"),
+  el("button",{cls:"btn",text:L("Gelezen","Got it"),onclick:closeBrief})]);return c}
+function showBrief(){if(BO||!briefDue())return;bk="m";BO=el("div",{id:"bov"},[briefCard()]);document.body.appendChild(BO);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){if(BO)BO.classList.add("on")})});
+ BOt=setInterval(function(){if(!BO)return;if(S.briefSeen===bToday()){var z=BO;BO=null;clearInterval(BOt);z.remove();return}var c=BO.querySelector(".bcard"),n=briefNode("m"),o=c&&c.querySelector(".bl");if(o&&o.textContent!==n.textContent)c.replaceChild(n,o)},2000)}
+function closeBrief(){if(!BO)return;S.briefSeen=bToday();save();clearInterval(BOt);bk="m";try{grid()}catch(e){}
+ var o=BO,c=o.querySelector(".bcard"),w=$("#wBrief"),cr=c.getBoundingClientRect(),r=w&&w.getBoundingClientRect();BO=null;
+ c.style.transition="transform .6s cubic-bezier(.5,0,.2,1),opacity .6s";
+ if(r&&r.top<innerHeight&&r.bottom>0){c.style.transform="translate("+(r.left+r.width/2-cr.left-cr.width/2)+"px,"+(r.top+r.height/2-cr.top-cr.height/2)+"px) scale("+Math.max(.15,Math.min(r.width/cr.width,r.height/cr.height))+")"}
+ else c.style.transform="translateY("+Math.round(innerHeight*.6)+"px) scale(.25)";
+ c.style.opacity="0";o.classList.remove("on");
+ setTimeout(function(){o.remove();var ww=$("#wBrief");if(ww){ww.classList.add("bpulse");setTimeout(function(){ww.classList.remove("bpulse")},1700)}},620)}
+function eveLine(){var b=$("#bline");if(!b)return;b.textContent="";var h=bHour();if(h>=20&&h<22)b.appendChild(briefNode("e"))}
+function hero(){$("#greet").textContent=greet();eveLine();var ho=holOn(todayK());
  $("#dline").textContent=cap(new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Brussels"}))+(ho?" · "+ho.n:"")+" · "+t("stand")+": "+modeLabel();
  var c=$("#chatCol");c.textContent="";if(F.kind==="chat"&&!F.closing)return;chatBox(c,false)}
 function chatBox(c,full){var m=msgs();
@@ -1166,15 +1202,16 @@ document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if($(
 window.addEventListener("resize",function(){if(F.kind&&!F.closing){var f=$("#full");f.style.width="100%";f.style.height="100%"}});
 try{var ls=localStorage.getItem("dextra");if(ls)merge(JSON.parse(ls))}catch(e){}
 fixup();openToday();theme();render();setInterval(theme,6e4);
-(async function(){try{var r=await api("/api/state");if(r&&r.state){if(!r.state.seeded)S.seeded={};merge(r.state);if(!cur)openToday();try{localStorage.setItem("dextra",SJ())}catch(e){}theme();var ii=$("#inp");if(!busy&&(!ii||!ii.value))render()}}catch(e){}track();loadWx();pullNews(false,true);loadMail(false);try{var st=await api("/api/status");if(st.versie&&st.versie!==CV){newVer=st.versie;var i3=$("#inp");if(!busy&&(!i3||!i3.value))render()}}catch(e){}})();
+(async function(){var bt=setTimeout(function(){try{showBrief()}catch(e){}},6000);try{var r=await api("/api/state");if(r&&r.state){if(!r.state.seeded)S.seeded={};merge(r.state);clearTimeout(bt);setTimeout(function(){try{showBrief()}catch(e){}},1500);if(!cur)openToday();try{localStorage.setItem("dextra",SJ())}catch(e){}theme();var ii=$("#inp");if(!busy&&(!ii||!ii.value))render()}}catch(e){}track();loadWx();pullNews(false,true);loadMail(false);try{var st=await api("/api/status");if(st.versie&&st.versie!==CV){newVer=st.versie;var i3=$("#inp");if(!busy&&(!i3||!i3.value))render()}}catch(e){}})();
 setInterval(loadWx,3e5);setInterval(function(){loadMail(false)},3e5);
+setInterval(function(){try{showBrief();var h=bHour(),b=$("#bline");if((h>=20&&h<22)||(b&&b.firstChild))eveLine()}catch(e){}},6e4);setTimeout(function(){try{eveLine()}catch(e){}},5000);
 setInterval(function(){pullNews(false,true)},6e5);
 document.addEventListener("paste",function(e){var it=e.clipboardData&&e.clipboardData.items;if(!it)return;var got=false;for(var i=0;i<it.length;i++){if(it[i].kind==="file"&&it[i].type.indexOf("image/")===0){var f=it[i].getAsFile();if(f){files.push(f);got=true}}}if(got){e.preventDefault();tab="Dextra";keepRender()}});
 document.addEventListener("dragover",function(e){e.preventDefault()});
 document.addEventListener("drop",function(e){e.preventDefault();var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){files=files.concat([].slice.call(fl));tab="Dextra";keepRender()}});
 document.addEventListener("mousemove",function(ev){if(DX)DX.e.scrollLeft=DX.s-(ev.clientX-DX.x)});
 document.addEventListener("mouseup",function(){if(DX){DX.e.style.cursor="grab";DX=null}});
-function goLink(u){if(String(u).indexOf("briefing")<0)return;bk="m";SQ="";render();setTimeout(function(){var w=$("#wBrief");if(!w)return;if(F.kind)switchFull("brief",w);else openFull("brief",w)},400);try{history.replaceState(null,"","/")}catch(e){}}
+function goLink(u){if(String(u).indexOf("briefing")<0)return;if(briefDue()){showBrief();try{history.replaceState(null,"","/")}catch(e){}return}bk="m";SQ="";render();setTimeout(function(){var w=$("#wBrief");if(!w)return;if(F.kind)switchFull("brief",w);else openFull("brief",w)},400);try{history.replaceState(null,"","/")}catch(e){}}
 if(location.search&&location.search.indexOf("open=briefing")>=0)goLink("briefing");
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.go)goLink(e.data.go)});
 (async function(){try{if(localStorage.getItem("dpush")==="1"&&"serviceWorker" in navigator&&typeof Notification!=="undefined"&&Notification.permission==="granted"){var reg=await navigator.serviceWorker.ready,sb=await reg.pushManager.getSubscription();if(sb)await api("/api/push/sub",{method:"POST",body:JSON.stringify({endpoint:sb.endpoint,keys:sb.toJSON().keys})});else await enablePush()}}catch(e){}})();
