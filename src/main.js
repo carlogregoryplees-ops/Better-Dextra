@@ -1,7 +1,8 @@
 import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
+import { mailList, mailRead, mailAccounts } from "./mail.js";
 
-const VERSIE = "2026-12-08";
+const VERSIE = "2026-12-08b";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -285,6 +286,7 @@ export default {
       const r = await base.fetch(req, env, ctx);
       const j = await r.json();
       j.geminiKey = !!env.GEMINI_API_KEY;
+      j.mail = mailAccounts(env);
       j.versie = VERSIE;
       j.model = MEM.good;
       return J(j);
@@ -299,6 +301,20 @@ export default {
           if (s) { out = JSON.parse(s); if (out.datum !== brusselsDate()) out = null; }
         }
         if (!out) out = await buildNews(env);
+        return J(out);
+      } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
+    }
+    if (u.pathname === "/api/mail" || u.pathname === "/api/mail/read") {
+      if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
+      if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
+      try {
+        if (u.pathname === "/api/mail/read") return J(await mailRead(env, u.searchParams.get("acc"), u.searchParams.get("uid")));
+        if (env.STATE && u.searchParams.get("live") !== "1") {
+          const c = await env.STATE.get("mailcache");
+          if (c) { const o = JSON.parse(c); if (Date.now() - o.at < 180000) return J(o); }
+        }
+        const out = { ...(await mailList(env, 20)), at: Date.now() };
+        if (env.STATE && out.items.length) await env.STATE.put("mailcache", JSON.stringify(out));
         return J(out);
       } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
     }

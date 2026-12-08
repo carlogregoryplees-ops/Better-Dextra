@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08b
+
+• Mail-agent: leest iCloud en Gmail via IMAP, alleen lezen (mails blijven ongelezen). Mailvak op het voorblad, volledige mails in het Mail-scherm, knop Vraag Dextra om samen te vatten.
+• Belangrijke en genegeerde afzenders, mail in de briefing en in de context van de chat.
+• Koppelen via Cloudflare-secrets ICLOUD_USER/ICLOUD_PASS en GMAIL_USER/GMAIL_PASS (app-wachtwoorden).
+
 ## 2026-12-07
 
 • Dextra is nu een volwaardige assistent: beantwoordt ook algemene vragen uit eigen kennis, niet enkel weer, nieuws en app-info.
