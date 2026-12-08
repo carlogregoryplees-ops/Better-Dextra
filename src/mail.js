@@ -133,7 +133,7 @@ function part(h, body, depth) {
   return ct.startsWith("text/html") ? { html: txt } : { plain: txt };
 }
 function htmlText(h) {
-  return h.replace(/<(head|style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h\d|table)>/gi, "\n").replace(/<[^>]+>/g, " ")
+  return h.replace(/<(head|style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<(style|script)[\s\S]*$/i, " ").replace(/<[^>]*$/, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h\d|table)>/gi, "\n").replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
     .replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&[a-z]+;/gi, " ");
 }
@@ -152,7 +152,13 @@ function from(v) {
 export function parseMail(u8, maxChars) {
   const r = walk(bin(u8));
   const f = from(r.h.from);
-  const text = tidy(r.plain || (r.html ? htmlText(r.html) : ""));
+  // Sommige afzenders steken HTML in het tekstdeel: dat ook omzetten naar gewone tekst.
+  const htmlish = (t) => /<(html|head|body|style|div|table|span|p|br|td|a|img|font)[\s>\/]/i.test(t || "");
+  const plainOk = r.plain && !htmlish(r.plain) && r.plain.trim().length > 20;
+  const cut = (t) => tidy(t.replace(/&[a-z#0-9]{0,8}$/i, ""));
+  let text = plainOk ? cut(r.plain.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")) : "";
+  if (!text && r.html) text = cut(htmlText(r.html));
+  if (!text && r.plain) text = cut(htmlText(r.plain));
   return { van: f.naam, adres: f.adres, onderwerp: decWords(charset(r.h.subject || "", "utf-8")) || "(geen onderwerp)", aan: decWords(charset(r.h.to || "", "utf-8")), text: text.slice(0, maxChars || 20000) };
 }
 
