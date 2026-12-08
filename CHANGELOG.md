@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08e
+
+• Mail: schakelaar Alles / iCloud / Gmail met aantal ongelezen per account; het mailvak op het voorblad volgt de keuze.
+
 ## 2026-12-08d
 
 • Mailfilters: in het Mail-scherm zelf namen of adressen toevoegen om te negeren of een ster te geven (bv. 2dehands). Werkt op een deel van de naam of het adres.
