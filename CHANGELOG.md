@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08g
+
+• Vloeiender openen en sluiten van schermen (instellingen, mail, agenda...): de animatie bouwt de pagina niet meer bij elk beeldje opnieuw op.
+
 ## 2026-12-08f
 
 • Ochtendbriefing: bij de eerste keer openen tussen 6 en 10 uur groot op het scherm in een vak; na Gelezen krimpt ze naar het briefingvak. Eén keer per dag, gesynct tussen toestellen.
