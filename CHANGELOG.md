@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08d
+
+• Mailfilters: in het Mail-scherm zelf namen of adressen toevoegen om te negeren of een ster te geven (bv. 2dehands). Werkt op een deel van de naam of het adres.
+
 ## 2026-12-08b
 
 • Mail-agent: leest iCloud en Gmail via IMAP, alleen lezen (mails blijven ongelezen). Mailvak op het voorblad, volledige mails in het Mail-scherm, knop Vraag Dextra om samen te vatten.

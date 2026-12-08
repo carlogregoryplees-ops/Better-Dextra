@@ -384,7 +384,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-08c";
+var CV="2026-12-08d";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -798,17 +798,20 @@ function wCal(){var w=$("#wCal");w.textContent="";var n=new Date(),td=iso(n);
 
 /* ---------- mailwidget ---------- */
 var MX={items:[],accs:[],fouten:[],at:0,err:""},mailSel=null,mailAll=false;
-function mailVis(){return MX.items.filter(function(m){return mailAll||S.mailIgn.indexOf(m.adres)<0})}
+function mailHit(list,m){var h=((m.van||"")+" "+(m.adres||"")).toLowerCase();return list.some(function(k){k=String(k).toLowerCase().trim();return k&&h.indexOf(k)>=0})}
+function isImp(m){return mailHit(S.mailImp,m)}
+function isIgn(m){return !isImp(m)&&mailHit(S.mailIgn,m)}
+function mailVis(){return MX.items.filter(function(m){return mailAll||!isIgn(m)})}
 function mailFmt(d){if(!d)return"";var x=new Date(d),td=iso(new Date());return iso(x)===td?x.toLocaleTimeString("nl-BE",{hour:"2-digit",minute:"2-digit"}):x.toLocaleDateString(S.lang==="nl"?"nl-BE":"en-GB",{day:"numeric",month:"short"})}
-function mailCtx(){if(!MX.accs.length)return "not connected.";var v=MX.items.filter(function(m){return S.mailIgn.indexOf(m.adres)<0}).slice(0,12);return "connected ("+MX.accs.map(function(a){return a.naam}).join(", ")+", read-only). Latest mails, newest first: "+JSON.stringify(v.map(function(m){return{from:m.van,address:m.adres,subject:m.onderwerp,date:m.datum,read:m.gelezen,important:S.mailImp.indexOf(m.adres)>=0,preview:m.preview}}))+". Important senders: "+JSON.stringify(S.mailImp)+". You can only read mail: you cannot send, delete or move it."}
-function mailBrief(){if(!MX.accs.length)return "";var nl=S.lang==="nl",since=Date.now()-864e5,v=MX.items.filter(function(m){return S.mailIgn.indexOf(m.adres)<0&&!m.gelezen&&m.datum&&new Date(m.datum)>since}),imp=v.filter(function(m){return S.mailImp.indexOf(m.adres)>=0});
+function mailCtx(){if(!MX.accs.length)return "not connected.";var v=MX.items.filter(function(m){return !isIgn(m)}).slice(0,12);return "connected ("+MX.accs.map(function(a){return a.naam}).join(", ")+", read-only). Latest mails, newest first: "+JSON.stringify(v.map(function(m){return{from:m.van,address:m.adres,subject:m.onderwerp,date:m.datum,read:m.gelezen,important:isImp(m),preview:m.preview}}))+". Important sender keywords (match name or address): "+JSON.stringify(S.mailImp)+". Ignored sender keywords: "+JSON.stringify(S.mailIgn)+". You can only read mail: you cannot send, delete or move it."}
+function mailBrief(){if(!MX.accs.length)return "";var nl=S.lang==="nl",since=Date.now()-864e5,v=MX.items.filter(function(m){return !isIgn(m)&&!m.gelezen&&m.datum&&new Date(m.datum)>since}),imp=v.filter(function(m){return isImp(m)});
  if(!v.length)return nl?"Mail: geen nieuwe ongelezen mails.":"Mail: no new unread mail.";
  return "Mail: "+v.length+(nl?" ongelezen":" unread")+(imp.length?(nl?", belangrijk: ":", important: ")+imp.slice(0,3).map(function(m){return m.van+" ("+m.onderwerp+")"}).join("; "):"")+"."}
 async function loadMail(live){try{var r=await api("/api/mail"+(live?"?live=1":""));MX={items:r.items||[],accs:r.accounts||[],fouten:r.fouten||[],at:r.at||Date.now(),err:""};AG[2].on=MX.accs.length>0}catch(e){MX.err=(e&&e.message)||"niet bereikbaar"}
  var ii=$("#inp");if(!busy&&(!ii||!ii.value)){wMail();if(F.kind==="mail")refreshFull(true)}}
 function wMail(){var w=$("#wMail");if(!w)return;w.textContent="";
  w.appendChild(el("div",{cls:"wlab"},[ic("mail"),el("span",{text:t("Mail")}),MX.accs.length?el("span",{cls:"n",text:String(mailVis().filter(function(m){return!m.gelezen}).length)}):null]));w.appendChild(el("div",{cls:"expand"},[ic("grow")]));
- if(MX.accs.length){var v=mailVis().slice(0,5);w.appendChild(el("div",{cls:"mlist"},v.length?v.map(function(m){return el("div",{},[el("i",{cls:"mdot"+(m.gelezen?" r":"")}),el("b",{text:(S.mailImp.indexOf(m.adres)>=0?"★ ":"")+m.van}),el("span",{text:m.onderwerp})])}):[el("span",{text:L("Geen mails.","No mail.")})]))}
+ if(MX.accs.length){var v=mailVis().slice(0,5);w.appendChild(el("div",{cls:"mlist"},v.length?v.map(function(m){return el("div",{},[el("i",{cls:"mdot"+(m.gelezen?" r":"")}),el("b",{text:(isImp(m)?"★ ":"")+m.van}),el("span",{text:m.onderwerp})])}):[el("span",{text:L("Geen mails.","No mail.")})]))}
  else{w.appendChild(el("div",{cls:"mailempty"},[el("div",{cls:"env",text:"✉️"}),el("b",{text:L("Nog niet gekoppeld","Not connected yet")}),el("p",{cls:"sub",text:L("Open dit vak voor de stappen om iCloud of Gmail te koppelen.","Open this card for the steps to connect iCloud or Gmail.")})]));
   w.appendChild(el("div",{cls:"skel"},[1,2,3].map(function(){return el("div",{},[el("i"),el("b")])})))}
  w.onclick=function(){mailSel=null;openFull("mail",w)}}
@@ -820,29 +823,45 @@ function mailSetup(w){
  w.appendChild(el("p",{cls:"sub",text:L("Daarna: druk hieronder op Opnieuw proberen. Uw wachtwoord staat nooit in de app of in de code.","Then press Try again below. Your password is never stored in the app or the code.")}));
  if(MX.fouten.length||MX.err)w.appendChild(el("p",{cls:"sub",style:"color:var(--acc)",text:(MX.fouten.concat(MX.err?[MX.err]:[])).join(" · ")}));
  w.appendChild(el("button",{cls:"btn",text:L("Opnieuw proberen","Try again"),onclick:function(){loadMail(true)}}))}
-function mailToggle(list,addr){var a=S[list],i=a.indexOf(addr);if(i>=0)a.splice(i,1);else{a.push(addr);var o=S[list==="mailImp"?"mailIgn":"mailImp"],j=o.indexOf(addr);if(j>=0)o.splice(j,1)}save();wMail();refreshFull(true)}
+function mailToggle(list,m){var a=S[list],o=S[list==="mailImp"?"mailIgn":"mailImp"];
+ if(mailHit(a,m))S[list]=a.filter(function(k){return !mailHit([k],m)});
+ else{a.push(m.adres);S[list==="mailImp"?"mailIgn":"mailImp"]=o.filter(function(k){return !mailHit([k],m)})}
+ save();wMail();refreshFull(true)}
+function mailFilters(w){var nl=S.lang==="nl";
+ w.appendChild(el("div",{cls:"grpT",text:L("Filters","Filters")}));
+ var g=el("div",{cls:"grp"});
+ [["mailImp","★ "+L("Belangrijk","Important"),L("Altijd bovenaan en in de briefing.","Always on top and in the briefing.")],["mailIgn",L("Negeren","Ignore"),L("Verborgen, telt niet mee in de briefing.","Hidden, not counted in the briefing.")]].forEach(function(f){
+  var inp=el("input",{type:"text",placeholder:L("Naam of adres, bv. 2dehands","Name or address, e.g. 2dehands"),style:"flex:1;min-width:0"});
+  var add=function(){var v=inp.value.trim();if(!v)return;var lo=v.toLowerCase();if(!S[f[0]].some(function(k){return String(k).toLowerCase()===lo}))S[f[0]].push(v);var oth=f[0]==="mailImp"?"mailIgn":"mailImp";S[oth]=S[oth].filter(function(k){return String(k).toLowerCase()!==lo});save();wMail();refreshFull(true)};
+  inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();add()}};
+  g.appendChild(el("div",{cls:"srow",style:"flex-direction:column;align-items:stretch;gap:8px"},[
+   el("div",{},[el("b",{text:f[1]}),el("span",{cls:"sub",style:"margin-left:8px;font-size:13px",text:f[2]})]),
+   el("div",{style:"display:flex;flex-wrap:wrap;gap:6px"},S[f[0]].length?S[f[0]].map(function(k){return el("button",{cls:"ghost",style:"padding:5px 10px;font-size:13px",title:L("Verwijderen","Remove"),text:k+"  ✕",onclick:function(){S[f[0]]=S[f[0]].filter(function(x){return x!==k});save();wMail();refreshFull(true)}})}):[el("span",{cls:"sub",style:"font-size:13px",text:L("Nog niets.","Nothing yet.")})]),
+   el("div",{style:"display:flex;gap:8px"},[inp,el("button",{cls:"btn",style:"padding:8px 14px",text:L("Toevoegen","Add"),onclick:add})])]))});
+ w.appendChild(g)}
 function mailOpen(m){mailSel=Object.assign({},m,{text:null});refreshFull(true);
  api("/api/mail/read?acc="+encodeURIComponent(m.acc)+"&uid="+m.uid).then(function(r){if(mailSel&&mailSel.uid===m.uid&&mailSel.acc===m.acc){mailSel=r;refreshFull(true)}}).catch(function(e){if(mailSel&&mailSel.uid===m.uid&&mailSel.acc===m.acc){mailSel.text=L("Kon de mail niet laden: ","Could not load the mail: ")+((e&&e.message)||"");mailSel.err=true;refreshFull(true)}})}
 FV.mail=function(fin){fin.appendChild(fbar(t("Mail")));var w=fbody(fin,"narrow");
  if(!MX.accs.length){mailSetup(w);return}
- if(mailSel){var m=mailSel,imp=S.mailImp.indexOf(m.adres)>=0,ign=S.mailIgn.indexOf(m.adres)>=0;
+ if(mailSel){var m=mailSel,imp=isImp(m),ign=isIgn(m);
   w.appendChild(el("button",{cls:"ghost",text:"‹ "+L("Terug","Back"),onclick:function(){mailSel=null;refreshFull(true)}}));
   w.appendChild(el("h2",{text:m.onderwerp,style:"margin:14px 0 4px"}));
   w.appendChild(el("p",{cls:"sub",text:m.van+" <"+m.adres+"> · "+mailFmt(m.datum)+" · "+m.bron}));
   w.appendChild(el("div",{cls:"row",style:"flex-wrap:wrap;gap:8px;margin-top:10px"},[
    m.text&&!m.err?el("button",{cls:"btn",text:L("Vraag Dextra","Ask Dextra"),onclick:function(){files.push(new File([L("Mail van ","Mail from ")+m.van+" <"+m.adres+">\n"+L("Onderwerp: ","Subject: ")+m.onderwerp+"\n"+L("Datum: ","Date: ")+m.datum+"\n\n"+m.text],"mail.txt",{type:"text/plain"}));closeFull();send(L("Vat deze mail kort samen en zeg of ik iets moet doen.","Summarise this mail briefly and tell me if I need to do anything."))}}):null,
-   el("button",{cls:"ghost",text:(imp?"★ ":"☆ ")+L("Belangrijke afzender","Important sender"),onclick:function(){mailToggle("mailImp",m.adres)}}),
-   el("button",{cls:"ghost",text:(ign?L("Niet meer negeren","Stop ignoring"):L("Negeer afzender","Ignore sender")),onclick:function(){mailToggle("mailIgn",m.adres)}})]));
+   el("button",{cls:"ghost",text:(imp?"★ ":"☆ ")+L("Belangrijke afzender","Important sender"),onclick:function(){mailToggle("mailImp",m)}}),
+   el("button",{cls:"ghost",text:(ign?L("Niet meer negeren","Stop ignoring"):L("Negeer afzender","Ignore sender")),onclick:function(){mailToggle("mailIgn",m)}})]));
   w.appendChild(el("div",{cls:"mtxt",text:m.text==null?L("Laden…","Loading…"):(m.text||L("(Geen tekst gevonden in deze mail.)","(No text found in this mail.)"))}));return}
  w.appendChild(el("div",{cls:"row",style:"flex-wrap:wrap;gap:8px;margin:6px 0 14px;align-items:center"},[
   el("button",{cls:"ghost",text:"↻ "+L("Vernieuwen","Refresh"),onclick:function(){loadMail(true)}}),
   el("button",{cls:"ghost",text:mailAll?L("Verberg genegeerde","Hide ignored"):L("Toon genegeerde","Show ignored"),onclick:function(){mailAll=!mailAll;refreshFull(true)}}),
+  el("button",{cls:"ghost",text:L("Filters ↓","Filters ↓"),onclick:function(){var x=$("#fin .fbody");if(x)x.scrollTop=x.scrollHeight}}),
   el("span",{cls:"sub",text:MX.accs.map(function(a){return a.naam+(a.ok?" ✓":" ✕")}).join("  ")})]));
  if(MX.fouten.length)w.appendChild(el("p",{cls:"sub",style:"color:var(--acc)",text:MX.fouten.join(" · ")}));
- var v=mailVis().slice().sort(function(a,b){return(S.mailImp.indexOf(b.adres)>=0)-(S.mailImp.indexOf(a.adres)>=0)});
- w.appendChild(el("div",{cls:"grp"},v.length?v.map(function(m){var ign=S.mailIgn.indexOf(m.adres)>=0;return el("div",{cls:"srow nav",style:ign?"opacity:.5":"",onclick:function(){mailOpen(m)}},[
+ var v=mailVis().slice().sort(function(a,b){return(isImp(b))-(isImp(a))});
+ w.appendChild(el("div",{cls:"grp"},v.length?v.map(function(m){var ign=isIgn(m);return el("div",{cls:"srow nav",style:ign?"opacity:.5":"",onclick:function(){mailOpen(m)}},[
    el("i",{cls:"mdot"+(m.gelezen?" r":"")}),
-   el("div",{style:"flex:1;min-width:0"},[el("div",{style:"display:flex;gap:8px"},[el("b",{style:"flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:(S.mailImp.indexOf(m.adres)>=0?"★ ":"")+m.van}),el("span",{cls:"sub",style:"font-size:13px",text:mailFmt(m.datum)})]),el("div",{style:"white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:m.onderwerp}),el("div",{cls:"sub",style:"font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:m.preview})])])}):[el("div",{cls:"srow"},[el("span",{text:L("Geen mails.","No mail.")})])]))}
+   el("div",{style:"flex:1;min-width:0"},[el("div",{style:"display:flex;gap:8px"},[el("b",{style:"flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:(isImp(m)?"★ ":"")+m.van}),el("span",{cls:"sub",style:"font-size:13px",text:mailFmt(m.datum)})]),el("div",{style:"white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:m.onderwerp}),el("div",{cls:"sub",style:"font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis",text:m.preview})])])}):[el("div",{cls:"srow"},[el("span",{text:L("Geen mails.","No mail.")})])]));mailFilters(w)}
 
 /* ---------- spellenkluis ---------- */
 function gameCard(g,selMode){var c=el("div",{cls:"gc"+(selMode&&cmb.indexOf(g.id)>=0?" sel":"")},[el("h3",{text:g.title}),el("div",{cls:"meta"},[g.dur?el("span",{cls:"tag p",text:"⏱ "+g.dur}):null,g.size?el("span",{cls:"tag",text:"👥 "+g.size}):null,g.age?el("span",{cls:"tag",text:g.age+L(" jaar"," yrs")}):null]),el("div",{cls:"sub clamp",style:"font-size:13px",text:g.rules||g.note||""}),el("div",{cls:"meta",style:"margin-top:auto"},(g.tags||[]).slice(0,3).map(function(x){return el("span",{cls:"tag",text:x})}))]);
