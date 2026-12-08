@@ -59,3 +59,12 @@
 • Vrijdagcheck-up: op vrijdag tussen 17:30 en 20:00 de lijst met ideeën om te kiezen wat Claude dit weekend mag bouwen (niet in vakanties). Zaterdag volgt de gewone herinnering
 • Verlopen deadlines krijgen een eigen tekst ("had al af moeten zijn")
 
+
+## 8 december 2026
+• Volledig nieuwe interface: geen tabbladen meer, alles staat op één voorblad met widgets in iPhone-stijl
+• Kalenderwidget links en mailwidget rechts van de chatbalk; tik op een widget en die vergroot vloeiend tot het volledige scherm
+• Tandwiel rechtsboven voor de instellingen, vergrootglas om te zoeken, klokje voor vorige chats, weerknop met de temperatuur
+• Kalender zoals op de iPhone: maandoverzicht, tik op een dag om in te zoomen op een tijdlijn per uur, tik op een activiteit om details te zien en pas dan te verwijderen (met ongedaan maken); nieuwe activiteiten ook wekelijks herhalen
+• Onder de chat: spellenkluis, taken en een raster met briefing, Let op, weer, nieuws, ideeën, wereldklok, en in vakanties of weekends een vakantie- en "wat liet u liggen"-widget
+• Spellenkluis met zoeken, tags, spel toevoegen of bewerken, spelfiche inlezen en spellen combineren met Dextra
+• Chat kan vergroot worden tot volledig scherm
