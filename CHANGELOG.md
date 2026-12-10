@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10a
+
+• Dextra ziet nu ook de afspraken en examens van de afgelopen 4 weken, niet alleen die van vandaag en later. Vragen over wat al voorbij is kan hij dus beantwoorden.
+
 ## 2026-12-08g
 
 • Vloeiender openen en sluiten van schermen (instellingen, mail, agenda...): de animatie bouwt de pagina niet meer bij elk beeldje opnieuw op.
