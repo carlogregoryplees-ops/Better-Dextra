@@ -1,42 +1,19 @@
 /* Dextra – Studieplanner.
    Gewoon script (geen module): alles deelt één gemeenschappelijke ruimte, zie index.html. */
 /* ---------- studieplanner ---------- */
-function dAdd(k,n){return iso(addD(new Date(k+"T12:00:00"),n))}
-function dDiff(a,b){return Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5)}
-function stParts(raw){var s=String(raw||"").trim();if(/^\d+$/.test(s)){var n=Math.min(30,Math.max(1,+s)),o=[];for(var i=1;i<=n;i++)o.push(L("Deel ","Part ")+i);return o}
- return s.split(/\n|;|,/).map(function(x){return x.trim()}).filter(Boolean).slice(0,30)}
-function stItems(x){var o=[],n=x.parts.length,half=Math.ceil(n/2);
- x.parts.forEach(function(p,i){o.push({key:"p"+i,t:p,min:+x.min||45});if(n>=4&&i===half-1)o.push({key:"m",t:L("Herhaling eerste helft","Review first half"),min:Math.max(30,Math.round((+x.min||45)*0.75/5)*5),rev:1})});
- o.push({key:"f",t:L("Alles herhalen","Review everything"),min:Math.max(45,+x.min||45),rev:1,fin:1});return o}
-function stCap(k){var c=S.study.cap||{},base=freeDay(k)?(+c.we||180):(+c.wd||90);if((S.study.off||[]).indexOf(k)>=0)return 0;if(k===todayK())base=Math.min(base,Math.max(0,22*60-nowMin()));
- if(S.study.exams.some(function(x){return x.date===k}))base=Math.round(base*0.5);return base}
+function dAdd(k,n){return Logic.dAdd(k,n)}
+function dDiff(a,b){return Logic.dDiff(a,b)}
+function stParts(raw){return Logic.stParts(raw,lc())}
+function stItems(x){return Logic.stItems(x,lc())}
+function stCap(k){return Logic.stCap(S.study,k,lc())}
 // Bouwt alles wat nog niet af is opnieuw op vanaf vandaag. Afgevinkte sessies blijven staan. Gemiste sessies schuiven zo vanzelf door.
-function stPlan(){var st=S.study,td=todayK(),load={},keep=st.sess.filter(function(s){return s.done}),out=keep.slice(),tight={};
- keep.forEach(function(s){if(s.date>=td)load[s.date]=(load[s.date]||0)+s.min});
- function free(k){return stCap(k)-(load[k]||0)}
- st.exams.filter(function(x){return x.date>td}).sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(x){
-  var doneK={};keep.forEach(function(s){if(s.ex===x.id)doneK[s.key]=1});
-  var todo=stItems(x).filter(function(it){return!doneK[it.key]});if(!todo.length)return;
-  var d0=x.start&&x.start>td?x.start:td,last=dAdd(x.date,-1);if(keep.some(function(s){return s.ex===x.id&&s.date===td})&&d0===td)d0=dAdd(td,1);if(d0>last)d0=last;
-  var body=todo.filter(function(it){return!it.fin}),fin=todo.filter(function(it){return it.fin})[0];
-  var dEnd=fin&&dDiff(last,d0)>=1?dAdd(last,-1):last,span=dDiff(dEnd,d0)+1,prev=d0;
-  function put(it,from,to){var k=from;while(k<=to){if(free(k)>=it.min*0.8)break;k=dAdd(k,1)}
-   if(k>to){var b=null,j=from;while(j<=to){if(!b||free(j)>free(b))b=j;j=dAdd(j,1)}k=b||to;tight[x.id]=1}
-   load[k]=(load[k]||0)+it.min;out.push({id:x.id+"|"+it.key,ex:x.id,key:it.key,t:it.t,min:it.min,date:k,done:false,rev:it.rev||0});return k}
-  body.forEach(function(it,i){var tg=dAdd(d0,Math.floor(i*span/body.length));if(tg<prev)tg=prev;prev=put(it,tg,dEnd)});
-  if(fin)put(fin,last,last)});
- var gone={};st.exams.forEach(function(x){gone[x.id]=dDiff(td,x.date)>30});
- st.sess=out.filter(function(s){return!gone[s.ex]});st.exams=st.exams.filter(function(x){return!gone[x.id]});
- st.tight=Object.keys(tight);st.off=(st.off||[]).filter(function(k){return k>=td});st.ran=td}
+function stPlan(){Logic.stPlan(S.study,lc())}
 function stDaily(){var td=todayK(),st=S.study;if(st.ran===td||!st.exams.length)return;var miss=st.sess.filter(function(s){return!s.done&&s.date<td}).length;stPlan();save();
  if(miss)setTimeout(function(){toast(L(miss+(miss===1?" gemiste studiesessie":" gemiste studiesessies")+" opnieuw ingepland",miss+" missed study session"+(miss===1?"":"s")+" rescheduled"))},1500)}
 function stOn(k){return S.study.sess.filter(function(s){return s.date===k}).sort(function(a,b){return a.done-b.done||a.ex.localeCompare(b.ex)})}
 function stEx(id){for(var i=0;i<S.study.exams.length;i++)if(S.study.exams[i].id===id)return S.study.exams[i];return{subj:"?"}}
 function stProg(x){var all=stItems(x).length,d=S.study.sess.filter(function(s){return s.ex===x.id&&s.done}).length;return{d:d,all:all}}
-function stAddExam(subj,date,parts,min,start){if(!subj||!/^\d{4}-\d\d-\d\d$/.test(date||""))return null;var p=Array.isArray(parts)?parts.map(String).filter(Boolean):stParts(parts);if(!p.length)p=[L("Leerstof","Material")];
- var ex=S.study.exams.filter(function(x){return x.subj.toLowerCase()===String(subj).toLowerCase()&&x.date===date})[0];
- if(ex){ex.parts=p;ex.min=+min||ex.min||45;if(start)ex.start=start}else{ex={id:uid(),subj:String(subj).trim(),date:date,parts:p,min:+min||45,start:start||(dAdd(date,-14)>todayK()?dAdd(date,-14):"")};S.study.exams.push(ex)}
- stPlan();return ex}
+function stAddExam(subj,date,parts,min,start){return Logic.stAddExam(S.study,subj,date,parts,min,start,lc())}
 function stDone(s,v){s.done=v;if(v&&s.date>todayK())s.date=todayK();stPlan();save();render();refreshFull(true)}
 function stLine(k){var l=stOn(k).filter(function(s){return!s.done});return l.length?l.map(function(s){return stEx(s.ex).subj+" "+s.t+" ("+s.min+" min)"}).join(", "):""}
 function stCtx(){var td=todayK(),st=S.study;if(!st.exams.length)return "Study planner: no exams planned yet.";

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10e
+
+• Achter de schermen: het rekenwerk van de studieplanner, het geld, de kledingtip en de stand (serieus, coach, sarcastisch) staat nu apart in één bestand (logic.js). Voor u verandert er niets.
+• Automatische tests (42 stuks) controleren dat rekenwerk: sessies voor het examen en in volgorde, volledige herhaling de dag ervoor, doorschuiven van gemiste sessies, dagcapaciteit en "krap", het weekbudget en de overdracht, de drie spaartempo's, de kledingtip bij kou, warmte, regen en wind, en de ochtend- en avondbriefing.
+• Bij elke push naar GitHub draaien die tests vanzelf.
+
 ## 2026-12-10d
 
 • Achter de schermen: de app is opgesplitst in losse bestanden (opmaak in /css, code per onderdeel in /js: basis, chat, agenda, mail, kluis, taken, weer en kledingtip, widgets, studieplanner, geld, instellingen, meldingen en opstarten). Voor u ziet en werkt alles hetzelfde.

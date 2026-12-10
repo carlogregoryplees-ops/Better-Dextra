@@ -57,30 +57,10 @@ function wxCard(){var nl=S.lang==="nl",wk=S.wv==="week",c=el("div",{cls:"card"},
  if(r.text&&r.text!==r.summary)c.appendChild(el("details",{style:"margin-bottom:10px"},[el("summary",{cls:"sub",text:nl?"Volledig weerbericht":"Full report",style:"cursor:pointer"}),el("p",{cls:"sub",text:r.text,style:"font-size:13px"})]));
  c.appendChild(el("a",{href:"https://www.buienradar.nl/",target:"_blank",rel:"noopener",text:"Bron: Buienradar \u2197",style:"color:var(--acc);font-size:13px"}));return c}
 /* ---------- kledingtip: temperatuur bij vertrek en terugkomst ---------- */
-function hhm(s){return /^\d\d:\d\d$/.test(s||"")?(+s.slice(0,2))*60+(+s.slice(3)):null}
-function m2h(m){m=Math.max(0,Math.min(1439,Math.round(m)));var h=Math.floor(m/60),x=m%60;return(h<10?"0":"")+h+":"+(x<10?"0":"")+x}
-function freeDay(k){var d=new Date(k+"T12:00:00").getDay();return d===0||d===6||!!holOn(k)}
-function wearTimes(k){var w=S.wear,ev=evOn(k).filter(function(e){return hhm(e.time)!=null});
- if(ev.length){var en=0;ev.forEach(function(e){var a=hhm(e.time),b=hhm(e.end);en=Math.max(en,b!=null&&b>a?b:a+60)});return{dep:hhm(ev[0].time)-(+w.lead||30),ret:en,src:"agenda"}}
- if(!freeDay(k))return{dep:hhm(w.dep)||450,ret:hhm(w.ret)||990,src:"school"};
- return{dep:600,ret:1020,src:"vrij"}}
-function feels(t,w){return t!=null&&w!=null&&t<=10&&w>=5?13.12+.6215*t-11.37*Math.pow(w,.16)+.3965*t*Math.pow(w,.16):t}
-function wearTip(k){var U=(WX.weer&&WX.weer.uren)||[],day=U.filter(function(u){return u.k&&u.k.slice(0,10)===k&&u.temp!=null});if(!day.length)return null;
- var tm=wearTimes(k),nl=S.lang==="nl",R=Math.round,today=k===todayK(),nm=nowMin();
- function at(m){var h=Math.floor(m/60),b=null;day.forEach(function(u){var d=Math.abs(+u.k.slice(11,13)-h);if(!b||d<b.d)b={u:u,d:d}});return b&&b.d<=2?b.u:null}
- function wetNear(m){var a=Math.floor((m-30)/60),z=Math.floor((m+60)/60);return day.some(function(u){var h=+u.k.slice(11,13);return h>=a&&h<=z&&u.wet})}
- var dep=today&&tm.dep<nm-30?null:at(tm.dep),ret=today&&tm.ret<nm-30?null:at(tm.ret);if(!dep&&!ret)return null;
- var pts=[dep,ret].filter(Boolean),fl=pts.map(function(u){return feels(u.temp,u.w)}),lo=Math.min.apply(null,fl),wind=Math.max.apply(null,pts.map(function(u){return u.w||0}));
- var vrij=tm.src==="vrij",dl=[];
- function one(u,m,first){var f=feels(u.temp,u.w),s=(vrij?L("om ","at ")+m2h(m):(first?L("vertrek ","leaving "):L("terug ","back "))+m2h(m))+" "+R(u.temp)+"°";if(R(f)<=R(u.temp)-2)s+=L(" (voelt als "," (feels like ")+R(f)+"°)";return s}
- if(dep)dl.push(one(dep,tm.dep,true));if(ret)dl.push(one(ret,tm.ret,false));
- var coat=lo<=0?L("winterjas, muts en handschoenen","winter coat, hat and gloves"):lo<=5?L("winterjas","winter coat"):lo<=10?L("warme jas","warm jacket"):lo<=15?L("jas of dikke trui","jacket or thick jumper"):lo<=20?L("licht jasje of trui","light jacket or jumper"):L("t-shirtweer","T-shirt weather");
- var adv=cap(coat),short=[cap(coat)];
- if(dep&&ret&&ret.temp-dep.temp>=6){adv+=L(", met een laag die uit kan: het wordt "+R(ret.temp-dep.temp)+"° warmer",", with a layer you can take off: it gets "+R(ret.temp-dep.temp)+"° warmer");short.push(L("laag die uit kan","removable layer"))}
- else if(dep&&ret&&dep.temp-ret.temp>=6){adv+=L(", en neem iets extra mee voor de terugweg",", and bring something extra for the way back");short.push(L("extra laag voor later","extra layer for later"))}
- var bike=S.wear.mode==="fiets",wd=dep&&wetNear(tm.dep),wr=ret&&wetNear(tm.ret),rain="";
- if(wd||wr){var when=wd&&wr?L("bij vertrek en terugkomst","going and coming back"):wd?L("bij vertrek","when you leave"):L("op de terugweg","on the way back");if(vrij)when=L("vandaag","today");
-  rain=L("Regen "+when+": ","Rain "+when+": ")+(bike?L("regenjas en regenbroek.","rain jacket and rain trousers."):L("neem uw regenjas of paraplu mee.","take your rain jacket or umbrella."));short.push(bike?L("☔ regenkledij","☔ rain gear"):L("☔ regenjas","☔ rain jacket"))}
- var wn=wind>=40?(bike?L("Veel wind ("+R(wind)+" km/u): reken op extra fietstijd.","Strong wind ("+R(wind)+" km/h): allow extra cycling time."):L("Veel wind ("+R(wind)+" km/u).","Strong wind ("+R(wind)+" km/h).")):"";
- return{txt:cap(dl.join(", "))+". "+adv+"."+(rain?" "+rain:"")+(wn?" "+wn:""),short:short.join(" · "),src:tm.src}}
+function hhm(s){return Logic.hhm(s)}
+function m2h(m){return Logic.m2h(m)}
+function freeDay(k){return Logic.freeDay(k,lc())}
+function wearTimes(k){return Logic.wearTimes(k,S.wear,evOn(k),lc())}
+function feels(t,w){return Logic.feels(t,w)}
+function wearTip(k){return Logic.wearTip(k,(WX.weer&&WX.weer.uren)||[],S.wear,evOn(k),lc())}
 function wearLine(k,pre){var w=wearTip(k);return w?(pre||L("Kleding: ","Clothing: "))+w.txt:""}

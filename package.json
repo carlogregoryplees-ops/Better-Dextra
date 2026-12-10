@@ -1,0 +1,9 @@
+{
+  "name": "better-dextra",
+  "private": true,
+  "description": "Dextra, persoonlijke assistent (Cloudflare Worker). Geen afhankelijkheden: tests draaien met de ingebouwde test-runner van Node.",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "check": "node scripts/check.mjs"
+  }
+}

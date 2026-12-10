@@ -5,24 +5,17 @@ var MCAT=[["eten","Eten en drinken","Food and drinks"],["uit","Uitgaan","Going o
 function catN(k){for(var i=0;i<MCAT.length;i++)if(MCAT[i][0]===k)return L(MCAT[i][1],MCAT[i][2]);return L("Andere","Other")}
 function eur(x){var n=Math.round((+x||0)*100)/100,neg=n<0,a=Math.abs(n),s=a%1?a.toFixed(2).replace(".",","):String(a);return(neg?"−":"")+"€"+s}
 function pAmt(v){var n=parseFloat(String(v==null?"":v).replace(/[€\s]/g,"").replace(",","."));return isFinite(n)?Math.round(n*100)/100:NaN}
-function perM(x){return x.per==="w"?x.amt*52/12:x.amt}
-function monday(k){var d=new Date(k+"T12:00:00"),w=(d.getDay()+6)%7;return dAdd(k,-w)}
-function mElapsed(start){return Math.max(0,dDiff(todayK(),start)/30.44)}
-function gLeft(g){return Math.max(0,g.amt-(g.saved||0))}
-function gMonthsLeft(g){return Math.max(0.25,g.months-mElapsed(g.start))}
-function gPerM(g){return gLeft(g)?gLeft(g)/gMonthsLeft(g):0}
-function mCalc(){var M=S.money,inc=M.inc.reduce(function(a,x){return a+perM(x)},0),fix=M.fix.reduce(function(a,x){return a+perM(x)},0),sav=M.goals.reduce(function(a,g){return a+gPerM(g)},0);
- var td=todayK(),mo=monday(td),su=dAdd(mo,6),pmo=dAdd(mo,-7),wk=(inc-fix-sav)*12/52;
- function sum(a,b,k){return M.tx.filter(function(t){return t.d>=a&&t.d<=b&&(k?t.k===k:t.k!=="in")}).reduce(function(s,t){return s+t.amt},0)}
- var spent=sum(mo,su),extra=sum(mo,su,"in"),pSpent=sum(pmo,dAdd(mo,-1)),pExtra=sum(pmo,dAdd(mo,-1),"in"),carry=M.since&&M.since<mo?Math.max(-Math.max(0,wk)*0.5,Math.min(0,wk+pExtra-pSpent)):0;
- var budget=Math.round((wk+carry+extra)*100)/100,left=budget-spent,days=7-dDiff(td,mo);
- return{inc:inc,fix:fix,sav:sav,free:inc-fix,wk:wk,carry:carry,extra:extra,spent:spent,budget:budget,left:left,days:days,perDay:left>0?left/days:0,mo:mo,pLeft:M.since&&M.since<mo?wk+pExtra-pSpent:null}}
-function mCats(weeks){var a=dAdd(monday(todayK()),-7*(weeks-1)),o={};S.money.tx.forEach(function(t){if(t.k!=="in"&&t.d>=a)o[t.c||"ander"]=(o[t.c||"ander"]||0)+t.amt});return Object.keys(o).map(function(k){return{c:k,amt:o[k]}}).sort(function(x,y){return y.amt-x.amt})}
-function mWeeks(n){var o=[],mo=monday(todayK());for(var i=1;i<=n;i++){var a=dAdd(mo,-7*i),b=dAdd(a,6);if(S.money.since&&b<S.money.since)break;o.push(S.money.tx.filter(function(t){return t.k!=="in"&&t.d>=a&&t.d<=b}).reduce(function(s,t){return s+t.amt},0))}return o}
+function perM(x){return Logic.perM(x)}
+function monday(k){return Logic.monday(k)}
+function mElapsed(start){return Logic.mElapsed(start,todayK())}
+function gLeft(g){return Logic.gLeft(g)}
+function gMonthsLeft(g){return Logic.gMonthsLeft(g,todayK())}
+function gPerM(g){return Logic.gPerM(g,todayK())}
+function mCalc(){return Logic.mCalc(S.money,todayK())}
+function mCats(weeks){return Logic.mCats(S.money,weeks,todayK())}
+function mWeeks(n){return Logic.mWeeks(S.money,n,todayK())}
 // Drie scenario's voor een spaardoel: hoe snel, en wat blijft er dan per week over om uit te geven.
-function mScen(amt,other){var F=mCalc(),free=F.free-(other||0),o=[];if(free<=0||!(amt>0))return{free:free,list:[]};
- [[0.6,L("Snel","Fast")],[0.4,L("Gebalanceerd","Balanced")],[0.25,L("Rustig","Relaxed")]].forEach(function(p){var m=Math.max(1,Math.ceil(amt/(free*p[0])));o.push({lab:p[1],months:m,perW:(free-amt/m)*12/52})});
- return{free:free,list:o.filter(function(x,i){return!i||x.months!==o[i-1].months})}}
+function mScen(amt,other){return Logic.mScen(S.money,amt,other,lc())}
 function mJudge(perW){return perW<0?{c:"var(--red)",t:L("Niet haalbaar met dit inkomen","Not possible with this income")}:perW<10?{c:"var(--red)",t:L("Erg krap","Very tight")}:perW<20?{c:"#C0794F",t:L("Krap maar mogelijk","Tight but possible")}:{c:"var(--ok)",t:L("Haalbaar","Doable")}}
 function mSpend(amt,what,cat,k,d){amt=pAmt(amt);if(!(amt>0))return null;var t={id:uid(),d:d||todayK(),amt:amt,n:String(what||"").trim().slice(0,60),c:MCAT.some(function(x){return x[0]===cat})?cat:"ander",k:k==="in"?"in":"uit"};S.money.tx.push(t);var lim=dAdd(todayK(),-400);S.money.tx=S.money.tx.filter(function(x){return x.d>=lim});return t}
 function mGuessCat(s){s=String(s||"").toLowerCase();return/frit|friet|pizza|burger|mcdo|snack|eten|drank|drink|cola|koffie|lunch|broodje|bk|kebab|ijs|snoep|chips/.test(s)?"eten":/cinema|bioscoop|kino|feest|fuif|café|cafe|concert|uitgaan|bowling/.test(s)?"uit":/kleren|kleding|schoen|broek|trui|jas|shirt|hoodie/.test(s)?"kled":/game|steam|playstation|xbox|nintendo|app|spotify|netflix|skin|v-bucks|robux/.test(s)?"game":/bus|trein|de lijn|nmbs|tank|benzine|fiets/.test(s)?"verv":/cadeau|kado|gift/.test(s)?"cad":/school|boek|schrift|rekenmachine/.test(s)?"school":"ander"}

@@ -8,7 +8,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-10d";
+var CV="2026-12-10e";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -26,15 +26,10 @@ var NEEDC={study_exam:1,event:1,recurring:1,memory:1,"delete":1,delete_task:1};
 var home=true,quote=null,selTxt="",SQ="",vq="",vform=null,cmb=[],cres=null,newVer="",vNote="";
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function bd(ts){return new Date(ts).toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"})}
-function holOn(k){var i;for(i=0;i<HOL.length;i++)if(k>=HOL[i][1]&&k<=HOL[i][2])return{n:HOL[i][0],v:1,a:HOL[i][1],e:HOL[i][2]};for(i=0;i<FD.length;i++)if(k>=FD[i][1]&&k<=FD[i][2])return{n:FD[i][0],v:0,a:FD[i][1],e:FD[i][2]};return null}
+function holOn(k){return Logic.holOn(k,HOL,FD)}
 function inVac(k){var h=holOn(k||iso(new Date()));return!!(h&&h.v)}
-function upcoming(days){var now=new Date(),td=iso(now),lim=iso(new Date(now.getTime()+days*864e5)),out=[];
- S.events.forEach(function(e){if(e.date>=td&&e.date<=lim&&TSRX.test(e.title))out.push({t:e.title,date:e.date,k:EXRX.test(e.title)?"ex":"ts"})});
- (S.study&&S.study.exams||[]).forEach(function(x){if(x.date>=td&&x.date<=lim&&!out.some(function(o){return o.date===x.date&&o.t.toLowerCase().indexOf(x.subj.toLowerCase())>=0}))out.push({t:L("Examen ","Exam ")+x.subj,date:x.date,k:"ex"})});
- S.tasks.forEach(function(x){if(!x.done&&x.due&&x.due<=lim)out.push({t:x.title,date:x.due,k:TSRX.test(x.title)?(EXRX.test(x.title)?"ex":"ts"):"dl"})});
- var t0=new Date(td+"T12:00:00");out.forEach(function(o){o.n=Math.round((new Date(o.date+"T12:00:00")-t0)/864e5)});
- out.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});return out}
-function effMode(){if(S.mode&&S.mode!=="auto")return S.mode;var u=upcoming(14);if(u.some(function(o){return o.k==="ex"&&o.n>=0}))return"serieus";if(u.some(function(o){return o.k==="ts"&&o.n>=0&&o.n<=5}))return"coach";return"sarcastisch"}
+function upcoming(days){return Logic.upcoming(S,days,lc())}
+function effMode(){return Logic.effMode(S,lc())}
 function modeLabel(){return t("m_"+effMode())+(S.mode==="auto"?" (auto)":"")}
 function openToday(){var d=bd(Date.now()),best=null;S.chats.forEach(function(c){if(c.m&&c.m.length&&bd(c.ts)===d&&(!best||c.ts>best.ts))best=c});if(best)cur=best.id}
 function track(){try{stDaily()}catch(e){}var n=new Date(),k=iso(n);if(S.lastOpen!==k){S.lastOpen=k;S.opens[k]=n.getHours()*60+n.getMinutes();var ks=Object.keys(S.opens).sort();while(ks.length>21)delete S.opens[ks.shift()];save()}}
@@ -52,7 +47,7 @@ var WX={},S=JSON.parse(JSON.stringify(D)),tab="Dextra",off=0,files=[],busy=false
 function t(k){return T[S.lang][k]||k}
 function $(s,r){return (r||document).querySelector(s)}
 function el(tag,p,kids){var e=document.createElement(tag);for(var k in (p||{})){if(p[k]==null)continue;if(k==="text")e.textContent=p[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),p[k]);else if(k==="cls")e.className=p[k];else if(p[k]!==null)e.setAttribute(k,p[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
-function iso(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+function iso(d){return Logic.iso(d)}
 function pin(){var p=localStorage.getItem("dpin");if(!p){p=prompt("PIN voor Dextra");if(p)localStorage.setItem("dpin",p)}return p||""}
 async function api(path,opt){opt=opt||{};opt.headers=Object.assign({"x-pin":pin(),"content-type":"application/json"},opt.headers||{});var r=await fetch(path,opt),j={};try{j=await r.json()}catch(e){}if(r.status===401){localStorage.removeItem("dpin");throw {code:"pin",message:"PIN onjuist"}}if(!r.ok)throw {code:"api",message:j.error||("status "+r.status)};return j}
 function SJ(){return JSON.stringify(S,function(k,v){return k==="imgs"?undefined:v})}
@@ -100,12 +95,14 @@ var IC={
 function ic(n){var s=document.createElement("span");s.innerHTML=IC[n]||"";return s.firstChild}
 function cap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1)}
 function pd(k){return new Date(k+"T12:00:00")}
-function addD(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12)}
+function addD(d,n){return Logic.addD(d,n)}
 function df(k,o){return cap(pd(k).toLocaleDateString(loc(),o))}
 function mins(x){if(!x||!/^\d{1,2}:\d\d/.test(x))return null;var a=x.split(":");return +a[0]*60+ +a[1]}
 function mName(d){return cap(d.toLocaleDateString(loc(),{month:"long"}))}
 function WDN(){return S.lang==="nl"?["ma","di","wo","do","vr","za","zo"]:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]}
 function nowMin(){var n=new Date();return n.getHours()*60+n.getMinutes()}
+// context voor de rekenfuncties in logic.js: vandaag, het uur (in minuten), taal, vakanties en id-maker
+function lc(){return{today:todayK(),now:nowMin(),lang:S.lang,hol:HOL,fd:FD,uid:uid}}
 function todayK(){return iso(new Date())}
 function allOn(k){var l=evOn(k).map(function(o){o.date=k;return o}),h=holOn(k);return h?[{hol:1,title:h.n,v:h.v,a:h.a,e:h.e,date:k}].concat(l):l}
 function wkday(d){return new Date(2026,10,1+d).toLocaleDateString(loc(),{weekday:"long"})}
