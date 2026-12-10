@@ -150,6 +150,7 @@ function nowBE() {
 function ups(st, today, days) {
   const lim = addDays(today, days), out = [];
   (st.events || []).forEach((e) => { if (e.date >= today && e.date <= lim && TSRX.test(e.title || "")) out.push({ t: e.title, date: e.date, k: EXRX.test(e.title) ? "ex" : "ts" }); });
+  ((st.study && st.study.exams) || []).forEach((x) => { if (x.date >= today && x.date <= lim && !out.some((o) => o.date === x.date && (o.t || "").toLowerCase().includes(String(x.subj).toLowerCase()))) out.push({ t: "Examen " + x.subj, date: x.date, k: "ex" }); });
   (st.tasks || []).forEach((x) => { if (!x.done && x.due && x.due <= lim) out.push({ t: x.title, date: x.due, k: TSRX.test(x.title || "") ? (EXRX.test(x.title) ? "ex" : "ts") : "dl" }); });
   out.forEach((o) => { o.n = diff(o.date, today); });
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -202,10 +203,38 @@ export function plan(st, now) {
   return C.sort((a, b) => a.p - b.p);
 }
 function recOn(st, k, dow) { return (st.rec || []).filter((r) => (r.days || []).includes(dow) && (!r.from || k >= r.from) && !(r.skip || []).includes(k)); }
+// ---- Kledingtip en studieplanning voor de briefings (zelfde regels als in de app)
+const hhm = (s) => (/^\d\d:\d\d$/.test(s || "") ? +s.slice(0, 2) * 60 + +s.slice(3) : null);
+const h2 = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const feels = (t, w) => (t != null && w != null && t <= 10 && w >= 5 ? 13.12 + 0.6215 * t - 11.37 * Math.pow(w, 0.16) + 0.3965 * t * Math.pow(w, 0.16) : t);
+function dayEv(st, k) { const dow = new Date(k + "T12:00:00Z").getUTCDay(); return [...(st.events || []).filter((e) => e.date === k), ...recOn(st, k, dow)]; }
+export function wearTip(st, w, k) {
+  const day = ((w && w.uren) || []).filter((u) => u.k && u.k.slice(0, 10) === k && u.temp != null); if (!day.length) return "";
+  const W = st.wear || {}, dow = new Date(k + "T12:00:00Z").getUTCDay(), ev = dayEv(st, k).filter((e) => hhm(e.time) != null).sort((a, b) => hhm(a.time) - hhm(b.time));
+  let dep, ret, vrij = false;
+  if (ev.length) { dep = hhm(ev[0].time) - (+W.lead || 30); ret = Math.max(...ev.map((e) => { const a = hhm(e.time), b = hhm(e.end); return b != null && b > a ? b : a + 60; })); }
+  else if (!isFree(k, dow)) { dep = hhm(W.dep) || 450; ret = hhm(W.ret) || 990; } else { dep = 600; ret = 1020; vrij = true; }
+  const at = (m) => { const h = Math.floor(m / 60); let b = null; day.forEach((u) => { const d = Math.abs(+u.k.slice(11, 13) - h); if (!b || d < b.d) b = { u, d }; }); return b && b.d <= 2 ? b.u : null; };
+  const wet = (m) => { const a = Math.floor((m - 30) / 60), z = Math.floor((m + 60) / 60); return day.some((u) => { const h = +u.k.slice(11, 13); return h >= a && h <= z && u.wet; }); };
+  const D = at(dep), R = at(ret); if (!D && !R) return "";
+  const pts = [D, R].filter(Boolean), lo = Math.min(...pts.map((u) => feels(u.temp, u.w))), wind = Math.max(...pts.map((u) => u.w || 0)), r = Math.round;
+  const one = (u, m, f) => { const fl = feels(u.temp, u.w); return (vrij ? "om " : f ? "vertrek " : "terug ") + h2(m) + " " + r(u.temp) + "°" + (r(fl) <= r(u.temp) - 2 ? " (voelt als " + r(fl) + "°)" : ""); };
+  const dl = []; if (D) dl.push(one(D, dep, true)); if (R) dl.push(one(R, ret, false));
+  let adv = lo <= 0 ? "Winterjas, muts en handschoenen" : lo <= 5 ? "Winterjas" : lo <= 10 ? "Warme jas" : lo <= 15 ? "Jas of dikke trui" : lo <= 20 ? "Licht jasje of trui" : "T-shirtweer";
+  if (D && R && R.temp - D.temp >= 6) adv += ", met een laag die uit kan"; else if (D && R && D.temp - R.temp >= 6) adv += ", en iets extra voor de terugweg";
+  const bike = W.mode === "fiets", wd = D && wet(dep), wr = R && wet(ret);
+  const rain = wd || wr ? " Regen " + (vrij ? "vandaag" : wd && wr ? "heen en terug" : wd ? "bij vertrek" : "op de terugweg") + ": " + (bike ? "regenjas en regenbroek." : "regenjas of paraplu.") : "";
+  const wn = wind >= 40 ? " Veel wind (" + r(wind) + " km/u)" + (bike ? ": reken op extra fietstijd." : ".") : "";
+  const t = dl.join(", "); return "Kleding: " + t.charAt(0).toUpperCase() + t.slice(1) + ". " + adv + "." + rain + wn;
+}
+function studyLine(st, k) {
+  const S = st.study || {}, ex = {}; (S.exams || []).forEach((x) => { ex[x.id] = x.subj; });
+  const l = (S.sess || []).filter((s) => s.date === k && !s.done); return l.length ? "Studeren: " + l.map((s) => (ex[s.ex] || "") + " " + s.t + " (" + s.min + " min)").join(", ") + "." : "";
+}
 export async function briefing(st, now, weerFn) {
-  const L = ["Goeiemorgen Carlo."], place = st.place || "Mol";
+  const L = ["Goeiemorgen Carlo."], place = st.place || "Mol"; let wx = null;
   try {
-    const w = await weerFn(place), d = (w.dagen || [])[0];
+    const w = await weerFn(place), d = (w.dagen || [])[0]; wx = w;
     const reg = (w.venster || []).filter((v) => v.dag === "vandaag").slice(0, 2).map((v) => (v.van === "nu" ? "nu" : "van " + v.van) + " tot " + v.tot);
     let s = "Weer " + place + ": ";
     if (d && d.tmax != null) s += (d.omschr ? String(d.omschr).toLowerCase() + ", " : "") + (d.tmin != null ? Math.round(d.tmin) + " tot " : "") + Math.round(d.tmax) + "°. ";
@@ -214,6 +243,8 @@ export async function briefing(st, now, weerFn) {
   } catch (e) { /* briefing zonder weer */ }
   const ev = [...(st.events || []).filter((e) => e.date === now.date), ...recOn(st, now.date, now.dow)].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   L.push("Agenda: " + (ev.length ? ev.slice(0, 3).map((e) => (e.time ? e.time + " " : "") + e.title).join(", ") + (ev.length > 3 ? " en " + (ev.length - 3) + " meer" : "") + "." : "niets gepland."));
+  const wt = wx ? wearTip(st, wx, now.date) : ""; if (wt) L.push(wt);
+  const sl = studyLine(st, now.date); if (sl) L.push(sl);
   const u = ups(st, now.date, 3).filter((o) => o.k !== "dl" && o.n >= 0)[0];
   if (u) L.push(u.t + (u.n === 0 ? " is vandaag." : u.n === 1 ? " is morgen." : " is over " + u.n + " dagen."));
   const tk = (st.tasks || []).filter((x) => !x.done), due = tk.filter((x) => x.due && x.due <= now.date);
@@ -234,7 +265,9 @@ export async function briefingEve(st, now, weerFn) {
     if (d && d.tmax != null) s += (d.omschr ? String(d.omschr).toLowerCase() + ", " : "") + (d.tmin != null ? Math.round(d.tmin) + " tot " : "") + Math.round(d.tmax) + "°. ";
     s += reg.length ? "Regen " + reg.join(" en ") + "." : (w.uren || []).some((x) => x.dag === "morgen") ? "Droog volgens de bronnen." : "";
     if (s.trim() !== "Weer " + place + " morgen:") L.push(s.trim());
+    const wt = wearTip(st, w, tm); if (wt) L.push(wt.replace("Kleding: ", "Kleding morgen: "));
   } catch (e) { /* briefing zonder weer */ }
+  const sl = studyLine(st, tm); if (sl) L.push(sl.replace("Studeren: ", "Studeren morgen: "));
   const tk = (st.tasks || []).filter((x) => !x.done), due = tk.filter((x) => x.due && x.due <= tm);
   if (due.length) L.push("Morgen af: " + due.slice(0, 2).map((x) => x.title).join(", ") + ".");
   else if (tk.length) L.push("Open taken: " + tk.length + ".");

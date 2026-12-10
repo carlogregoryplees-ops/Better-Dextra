@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10c
+
+• Kledingtip: Dextra combineert de temperatuur (en gevoelstemperatuur) bij vertrek en terugkomst met regen en wind. Staat in het weervak, in de ochtend- en avondbriefing en in de pushmeldingen. Vertrektijd komt uit de agenda, anders uit Instellingen (standaard 07:30 en 16:30). In Instellingen kiest u fiets, bus of te voet; op de fiets raadt hij bij regen regenkledij aan.
+• Studieplanner (nieuw vak Studeren): examen, datum en leerstof ingeven, of een afspraak uit de agenda kiezen. Dextra verdeelt de delen over de dagen ervoor, met een tussentijdse herhaling en een volledige herhaling de dag voor het examen. Houdt rekening met andere examens, schooldagen (90 min) en vrije dagen (180 min). Gemiste sessies schuiven elke dag vanzelf door; "Vandaag lukt niet" verschuift alles van vandaag. Werkt ook via de chat ("plan wiskunde, H1 tot H5, examen op 16 december" en "ik heb H2 gestudeerd"). Examens in de planner zetten de stand automatisch op Serieus.
+• Geld (nieuw vak): stappenplan met inkomen, vaste kosten en spaardoel. Dextra rekent drie spaartempo's uit met wat er per week overblijft om uit te geven, en zegt of dat haalbaar is. Daarna: weekbudget met wat er nog over is en hoeveel per dag, uitgaven per categorie, spaardoelen met "op schema" of "achter", te veel uitgegeven vorige week gaat er deels af, wat overblijft kan opzij. Uitgaven ingeven kan ook in de chat ("12 euro aan de cinema"). Knop "Vraag advies aan Dextra" voor persoonlijk budgetadvies.
+
 ## 2026-12-10b
 
 • Nauwkeuriger: Dextra gebruikt eerst Gemini 3.5 Flash (in plaats van Flash-Lite) en denkt iets langer na voor hij antwoordt. Lukt Flash niet (bv. daglimiet), dan valt hij 10 minuten terug op Flash-Lite.
