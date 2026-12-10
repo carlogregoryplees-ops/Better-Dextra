@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10d
+
+• Achter de schermen: de app is opgesplitst in losse bestanden (opmaak in /css, code per onderdeel in /js: basis, chat, agenda, mail, kluis, taken, weer en kledingtip, widgets, studieplanner, geld, instellingen, meldingen en opstarten). Voor u ziet en werkt alles hetzelfde.
+• De service worker bewaart nu een kopie van de app-bestanden. Hij haalt altijd eerst de nieuwste versie op, dus na een update krijgt de iPhone meteen de nieuwe code. Zonder internet opent de app met de laatst bewaarde versie.
+
 ## 2026-12-10c
 
 • Kledingtip: Dextra combineert de temperatuur (en gevoelstemperatuur) bij vertrek en terugkomst met regen en wind. Staat in het weervak, in de ochtend- en avondbriefing en in de pushmeldingen. Vertrektijd komt uit de agenda, anders uit Instellingen (standaard 07:30 en 16:30). In Instellingen kiest u fiets, bus of te voet; op de fiets raadt hij bij regen regenkledij aan.

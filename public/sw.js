@@ -1,6 +1,14 @@
+/* Bestanden van de app (pagina, /js, /css, iconen, manifest): eerst altijd via het netwerk ophalen
+   (met controle op een nieuwere versie) en een kopie bewaren. Zo krijgt de iPhone na een wijziging meteen
+   de nieuwe code, en opent de app zonder internet met de laatst bewaarde versie. /api/ komt nooit in de cache. */
+var CACHE="dextra-app-1";
 self.addEventListener("install",function(){self.skipWaiting()});
-self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())});
-self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;e.respondWith(fetch(e.request))});
+self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}))}).catch(function(){}).then(function(){return self.clients.claim()}))});
+function appFile(req,u){if(u.origin!==self.location.origin||u.pathname.indexOf("/api/")===0)return false;if(req.mode==="navigate")return u.pathname==="/"||u.pathname==="/index.html";return /^\/(js|css)\//.test(u.pathname)||/^\/(manifest\.json|icon[\w-]*\.(png|svg)|apple-touch-icon\.png)$/.test(u.pathname)}
+self.addEventListener("fetch",function(e){if(e.request.method!=="GET")return;var req=e.request,u=new URL(req.url);
+  if(!appFile(req,u)){e.respondWith(fetch(req));return}
+  var nav=req.mode==="navigate",key=nav?"/":req;
+  e.respondWith((nav?fetch(req):fetch(req,{cache:"no-cache"})).then(function(r){if(r&&r.ok&&r.type==="basic"){var c=r.clone();caches.open(CACHE).then(function(ca){return ca.put(key,c)}).catch(function(){})}return r}).catch(function(err){return caches.match(key).then(function(m){if(m)return m;throw err})}))});
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
 self.addEventListener("push",function(e){e.waitUntil((async function(){
   var title="Dextra",body="U heeft een bericht van Dextra.",tag="dextra",url="/",d=null;

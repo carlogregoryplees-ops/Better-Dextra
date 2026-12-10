@@ -2,7 +2,7 @@ import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
 import { mailList, mailRead, mailAccounts } from "./mail.js";
 
-const VERSIE = "2026-12-10c";
+const VERSIE = "2026-12-10d";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
