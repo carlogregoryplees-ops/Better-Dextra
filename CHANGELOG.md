@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10b
+
+• Nauwkeuriger: Dextra gebruikt eerst Gemini 3.5 Flash (in plaats van Flash-Lite) en denkt iets langer na voor hij antwoordt. Lukt Flash niet (bv. daglimiet), dan valt hij 10 minuten terug op Flash-Lite.
+• De app nummert de afspraken zelf en geeft per afspraak de weekdag en het aantal dagen tot vandaag mee. Dextra hoeft dus niet meer zelf te tellen of te rekenen.
+• Nieuwe regel: juistheid gaat voor humor. Een grap mag geen getal of feit bevatten dat niet gecontroleerd is. Bij een verbetering kijkt hij opnieuw na in plaats van gewoon gelijk te geven.
+
 ## 2026-12-10a
 
 • Dextra ziet nu ook de afspraken en examens van de afgelopen 4 weken, niet alleen die van vandaag en later. Vragen over wat al voorbij is kan hij dus beantwoorden.

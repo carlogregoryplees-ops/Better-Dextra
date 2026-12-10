@@ -2,7 +2,7 @@ import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
 import { mailList, mailRead, mailAccounts } from "./mail.js";
 
-const VERSIE = "2026-12-10a";
+const VERSIE = "2026-12-10b";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 const PLC = { Mol: [51.19, 5.11], Geel: [51.16, 4.99], Hulshout: [51.06, 4.79] };
@@ -136,10 +136,10 @@ async function rainSoon(place) {
 }
 
 // Onthoudt (zolang de worker warm is) welk model werkt en welke denkinstelling geaccepteerd wordt.
-const MEM = { good: null, noThink: new Set() };
+const MEM = { good: null, noThink: new Set(), skip: {} };
 
 function thinkCfg(m) {
-  return m.startsWith("gemini-2.5") ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" };
+  return m.startsWith("gemini-2.5") ? { thinkingBudget: 1024 } : { thinkingLevel: "low" };
 }
 
 async function call(env, m, prompt, think, images) {
@@ -203,7 +203,9 @@ async function grounded(env, prompt, q, images) {
 // Chat via Google Gemini (gratis niveau). Zonder GEMINI_API_KEY valt alles terug op index.js.
 async function gemini(env, prompt, images) {
   if (typeof prompt !== "string" || !prompt || prompt.length > 60000) throw new Error("ongeldige vraag");
-  const list = [MEM.good, env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"].filter(Boolean);
+  // Altijd eerst het beste model; een model dat net faalde (bv. daglimiet) wordt 10 minuten overgeslagen.
+  const all = [env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean);
+  const list = all.filter((m) => !(MEM.skip[m] > Date.now())).concat(all);
   const models = [...new Set(list)];
   const errs = [];
   for (const m of models) {
@@ -218,7 +220,7 @@ async function gemini(env, prompt, images) {
       } else text = await call(env, m, prompt, false, images);
       MEM.good = m;
       return { text, model: m };
-    } catch (e) { if (MEM.good === m) MEM.good = null; errs.push(m + ": " + String((e && e.message) || e).slice(0, 160)); }
+    } catch (e) { if (MEM.good === m) MEM.good = null; MEM.skip[m] = Date.now() + 600000; errs.push(m + ": " + String((e && e.message) || e).slice(0, 160)); }
   }
   throw new Error("Gemini faalde. " + errs.join(" | "));
 }
