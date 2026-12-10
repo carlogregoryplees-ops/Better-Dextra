@@ -19,9 +19,10 @@ function mScen(amt,other){return Logic.mScen(S.money,amt,other,lc())}
 function mJudge(perW){return perW<0?{c:"var(--red)",t:L("Niet haalbaar met dit inkomen","Not possible with this income")}:perW<10?{c:"var(--red)",t:L("Erg krap","Very tight")}:perW<20?{c:"#C0794F",t:L("Krap maar mogelijk","Tight but possible")}:{c:"var(--ok)",t:L("Haalbaar","Doable")}}
 function mSpend(amt,what,cat,k,d){amt=pAmt(amt);if(!(amt>0))return null;var t={id:uid(),d:d||todayK(),amt:amt,n:String(what||"").trim().slice(0,60),c:MCAT.some(function(x){return x[0]===cat})?cat:"ander",k:k==="in"?"in":"uit"};S.money.tx.push(t);var lim=dAdd(todayK(),-400);S.money.tx=S.money.tx.filter(function(x){return x.d>=lim});return t}
 function mGuessCat(s){s=String(s||"").toLowerCase();return/frit|friet|pizza|burger|mcdo|snack|eten|drank|drink|cola|koffie|lunch|broodje|bk|kebab|ijs|snoep|chips/.test(s)?"eten":/cinema|bioscoop|kino|feest|fuif|café|cafe|concert|uitgaan|bowling/.test(s)?"uit":/kleren|kleding|schoen|broek|trui|jas|shirt|hoodie/.test(s)?"kled":/game|steam|playstation|xbox|nintendo|app|spotify|netflix|skin|v-bucks|robux/.test(s)?"game":/bus|trein|de lijn|nmbs|tank|benzine|fiets/.test(s)?"verv":/cadeau|kado|gift/.test(s)?"cad":/school|boek|schrift|rekenmachine/.test(s)?"school":"ander"}
-function mCtx(){var M=S.money;if(!M.setup)return "Money: not set up yet (Carlo can set it up in the Geld widget).";var F=mCalc();
+function mCtx(){var M=S.money;if(mkLocked())return "Money: locked on this device (Carlo must enter his passphrase in Settings first).";if(!M.setup)return "Money: not set up yet (Carlo can set it up in the Geld widget).";var F=mCalc();
  return "Money (computed by the app, in euro; use these numbers, do not recompute): weekly spending budget "+F.budget.toFixed(2)+", spent this week "+F.spent.toFixed(2)+", left this week "+F.left.toFixed(2)+" for "+F.days+" day(s) incl. today ("+F.perDay.toFixed(2)+" per day). Monthly income "+F.inc.toFixed(2)+", fixed costs "+F.fix.toFixed(2)+", saving "+F.sav.toFixed(2)+" per month. Goals: "+JSON.stringify(M.goals.map(function(g){return{name:g.n,target:g.amt,saved:g.saved||0,months_left:Math.round(gMonthsLeft(g)*10)/10}}))+". Spending by category last 4 weeks: "+JSON.stringify(mCats(4).map(function(x){return[catN(x.c),Math.round(x.amt*100)/100]}))+"."}
 function fMoney(e){var M=S.money;e.appendChild(wlab("coin",L("Geld","Money")));
+ if(mkLocked()){e.appendChild(el("div",{cls:"big",text:"🔒"}));e.appendChild(el("div",{cls:"sub",style:"font-size:13.5px",text:L("Vergrendeld. Tik om te ontgrendelen.","Locked. Tap to unlock.")}));return}
  if(!M.setup){e.appendChild(el("div",{cls:"big",text:"€"}));e.appendChild(el("div",{cls:"sub",style:"font-size:13.5px",text:L("Stel uw budget in: inkomen, vaste kosten en wat u wilt sparen.","Set up your budget: income, fixed costs and savings.")}));return}
  var F=mCalc();e.appendChild(el("div",{cls:"big",style:F.left<0?"color:var(--red)":"",text:eur(F.left)}));
  e.appendChild(el("div",{cls:"sub",style:"font-size:13px",text:F.left>=0?L("over deze week · ","left this week · ")+eur(F.perDay)+L("/dag","/day"):L("over budget deze week","over budget this week")}));
@@ -30,6 +31,7 @@ function fMoney(e){var M=S.money;e.appendChild(wlab("coin",L("Geld","Money")));
 var MW=null,MQ={};
 function mWizard(step){MW={step:step||1};refreshFull(true)}
 FV.money=function(fin){fin.appendChild(fbar(L("Geld","Money")));var w=fbody(fin,"narrow"),M=S.money;
+ if(!MK.key||mkLocked()){mkGate(w);return}
  if(!M.setup||MW){mWiz(w);return}
  var F=mCalc();
  // deze week

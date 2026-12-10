@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10f
+
+• Geld is nu versleuteld: uw geldoverzicht gaat alleen nog versleuteld naar de server (AES-GCM met een sleutel uit uw wachtwoordzin). De server en Cloudflare kunnen het niet lezen.
+• De eerste keer dat u Geld opent, kiest u een wachtwoordzin. Uw bestaande gegevens blijven behouden en worden meteen versleuteld.
+• Op elk ander toestel (bv. uw iPhone) geeft u de wachtwoordzin één keer in. Het toestel onthoudt daarna de sleutel, niet de wachtwoordzin. Tot dan staat Geld daar op slot.
+• In Instellingen, onder "Geld beveiligen": ziet u of de versleuteling aan staat en kunt u de wachtwoordzin wijzigen. Let op: vergeet u de wachtwoordzin, dan is uw geldoverzicht weg.
+• Dextra krijgt in de chat nog steeds een samenvatting van uw budget, berekend op uw toestel.
+
 ## 2026-12-10e
 
 • Achter de schermen: het rekenwerk van de studieplanner, het geld, de kledingtip en de stand (serieus, coach, sarcastisch) staat nu apart in één bestand (logic.js). Voor u verandert er niets.

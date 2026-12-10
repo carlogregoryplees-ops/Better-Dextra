@@ -74,6 +74,7 @@ FV.set=function(fin){fin.appendChild(fbar(t("set")));var w=fbody(fin,"narrow");
   row("🕖","#3E7CB1",L("Vertrek en terug","Leave and return"),el("span",{cls:"row"},["dep","ret"].map(function(k){var x=el("input",{type:"time",value:S.wear[k]});x.addEventListener("change",function(){if(/^\d\d:\d\d$/.test(x.value)){S.wear[k]=x.value;save();render()}});return x})),null,L("Op schooldagen zonder tijden in de agenda. Met afspraken rekent Dextra vanaf de eerste afspraak.","On school days without times in the calendar. With appointments Dextra uses the first one."))]);
  grp(L("Gegevens","Data"),[row("🧠","#7A5C9E",t("Geheugen"),el("span",{cls:"cnt",text:String(S.mem.length)}),openMem),row("📖","#3E9B5B",t("dict"),el("span",{cls:"cnt",text:String(S.dict.length)}),openDict),row("🤖","#5E6B78",t("agents"),el("span",{cls:"cnt",text:String(AG.length+S.agents.length)}),agentsSheet),row("🗂","#B07A3E",t("chats"),el("span",{cls:"cnt",text:String(S.chats.length)}),histSheet)]);
  grp(t("push"),[pushSec()],true);
+ grp(L("Geld beveiligen","Protect money"),[mkSec()],true);
  grp(L("Versie","Version"),[verSec()],true)}
 function agentsSheet(){openSheet("agents",function(s){s.appendChild(el("h2",{text:t("agents")}));
  AG.forEach(function(a){s.appendChild(el("div",{cls:"kv"},[el("span",{style:"color:"+(a.on?"var(--ok)":"var(--mute)"),text:a.on?"●":"○"}),el("span",{cls:"v"},[el("b",{text:a.name}),el("div",{cls:"sub",style:"font-size:13px",text:a.job})])]))});
