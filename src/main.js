@@ -138,13 +138,17 @@ async function rainSoon(place) {
 // Onthoudt (zolang de worker warm is) welk model werkt en welke denkinstelling geaccepteerd wordt.
 const MEM = { good: null, noThink: new Set(), skip: {} };
 
-function thinkCfg(m) {
-  return m.startsWith("gemini-2.5") ? { thinkingBudget: 1024 } : { thinkingLevel: "low" };
+function thinkCfg(m, deep) {
+  // deep: uitlezen van documenten, nauwkeurigheid gaat voor snelheid.
+  if (m.startsWith("gemini-2.5")) return { thinkingBudget: deep ? 8192 : 1024 };
+  return { thinkingLevel: deep ? "high" : "low" };
 }
 
-async function call(env, m, prompt, think, images) {
-  const gen = { temperature: 0.4, maxOutputTokens: 4000 };
-  if (think) gen.thinkingConfig = thinkCfg(m);
+async function call(env, m, prompt, think, images, opt) {
+  opt = opt || {};
+  const gen = { temperature: opt.temp != null ? opt.temp : 0.4, maxOutputTokens: opt.max || 4000 };
+  if (opt.json) gen.responseMimeType = "application/json";
+  if (think) gen.thinkingConfig = thinkCfg(m, opt.deep);
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
@@ -152,9 +156,12 @@ async function call(env, m, prompt, think, images) {
   });
   const j = await r.json();
   if (!r.ok) { const e = new Error((j.error && j.error.message) || "status " + r.status); e.status = r.status; throw e; }
-  const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-  const text = parts.map((p) => p.text || "").join("");
-  if (!text) throw new Error("leeg antwoord");
+  const cand = (j.candidates || [])[0] || {};
+  const parts = (cand.content || {}).parts || [];
+  const text = parts.filter((p) => !p.thought).map((p) => p.text || "").join("");
+  if (!text) throw new Error("leeg antwoord" + (cand.finishReason ? " (" + cand.finishReason + ")" : ""));
+  // Afgekapt antwoord bij een uitleesopdracht: liever een fout (de app probeert opnieuw met minder pagina's) dan een halve lijst.
+  if (opt.json && cand.finishReason === "MAX_TOKENS") throw new Error("antwoord afgekapt (MAX_TOKENS)");
   return text;
 }
 
@@ -200,9 +207,24 @@ async function grounded(env, prompt, q, images) {
   throw new Error(errs.join(" | "));
 }
 
+// Bijlagen voor Gemini: maximaal 4 foto's en 4 PDF's, samen onder 18 MB (Gemini aanvaardt tot 20 MB per vraag).
+function attachments(list) {
+  const out = []; let tot = 0, nImg = 0, nPdf = 0;
+  for (const i of (Array.isArray(list) ? list : [])) {
+    if (!i || typeof i.data !== "string" || !i.data) continue;
+    const img = /^image\/(jpeg|png|webp|gif)$/.test(i.mime), pdf = i.mime === "application/pdf";
+    if (!img && !pdf) continue;
+    if ((img && nImg >= 4) || (pdf && nPdf >= 4)) continue;
+    if (tot + i.data.length > 18000000) throw new Error("bijlagen te groot (samen meer dan 18 MB)");
+    tot += i.data.length; img ? nImg++ : nPdf++;
+    out.push({ mime: i.mime, data: i.data });
+  }
+  return out;
+}
+
 // Chat via Google Gemini (gratis niveau). Zonder GEMINI_API_KEY valt alles terug op index.js.
-async function gemini(env, prompt, images) {
-  if (typeof prompt !== "string" || !prompt || prompt.length > 60000) throw new Error("ongeldige vraag");
+async function gemini(env, prompt, images, opt) {
+  if (typeof prompt !== "string" || !prompt || prompt.length > 250000) throw new Error("ongeldige vraag");
   // Altijd eerst het beste model; een model dat net faalde (bv. daglimiet) wordt 10 minuten overgeslagen.
   const all = [env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(Boolean);
   const list = all.filter((m) => !(MEM.skip[m] > Date.now())).concat(all);
@@ -212,15 +234,15 @@ async function gemini(env, prompt, images) {
     try {
       let text;
       if (!MEM.noThink.has(m)) {
-        try { text = await call(env, m, prompt, true, images); }
+        try { text = await call(env, m, prompt, true, images, opt); }
         catch (e) {
-          if (e.status === 400) { MEM.noThink.add(m); text = await call(env, m, prompt, false, images); }
+          if (e.status === 400) { MEM.noThink.add(m); text = await call(env, m, prompt, false, images, opt); }
           else throw e;
         }
-      } else text = await call(env, m, prompt, false, images);
+      } else text = await call(env, m, prompt, false, images, opt);
       MEM.good = m;
       return { text, model: m };
-    } catch (e) { if (MEM.good === m) MEM.good = null; MEM.skip[m] = Date.now() + 600000; errs.push(m + ": " + String((e && e.message) || e).slice(0, 160)); }
+    } catch (e) { if (MEM.good === m) MEM.good = null; if (!/MAX_TOKENS/.test(String(e && e.message))) MEM.skip[m] = Date.now() + 600000; errs.push(m + ": " + String((e && e.message) || e).slice(0, 160)); }
   }
   throw new Error("Gemini faalde. " + errs.join(" | "));
 }
@@ -325,13 +347,26 @@ export default {
       if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
       try { return J(await weer2(u.searchParams.get("place") || "Mol")); } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
     }
+    // Uitlezen van documenten (één stuk van een PDF per keer). Antwoord is altijd JSON; geen webzoeken.
+    if (env.GEMINI_API_KEY && u.pathname === "/api/doc" && req.method === "POST") {
+      if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
+      if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
+      try {
+        const b = await req.json();
+        const t0 = Date.now();
+        const files = attachments(b.files);
+        const max = Math.min(Math.max(parseInt(b.max, 10) || 16000, 1000), 32000) + 8192; // + ruimte voor het nadenken
+        const r = await gemini(env, b.prompt, files, { json: true, max, temp: 0.1, deep: true });
+        return J({ text: r.text, model: r.model, ms: Date.now() - t0 });
+      } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
+    }
     if (env.GEMINI_API_KEY && u.pathname === "/api/chat" && req.method === "POST") {
       if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
       if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
       try {
         const b = await req.json();
         const t0 = Date.now();
-        const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 4).filter((i) => i && /^image\/(jpeg|png|webp|gif)$/.test(i.mime) && typeof i.data === "string" && i.data.length < 5000000);
+        const imgs = attachments(b.images);
         const r = await gemini(env, b.prompt, imgs);
         const q = wantSearch(r.text);
         if (!q) return J({ text: r.text, model: r.model, ms: Date.now() - t0 });

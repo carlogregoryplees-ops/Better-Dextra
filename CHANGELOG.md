@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-11
+
+• Dextra leest nu PDF's, ook volledige boeken. Stuur de PDF mee in de chat en vraag wat u nodig hebt, bijvoorbeeld "haal alle formules eruit".
+• Bij een PDF kunt u in het bijlagevakje kiezen welke pagina's (van, tot). Leeg betekent het hele bestand. Dit zijn PDF-pagina's, niet de nummers die in het boek gedrukt staan.
+• Een lange PDF wordt in stukjes van 5 pagina's gelezen. Per pagina moet Dextra antwoorden, ook als er niets op staat. Vergeet hij een pagina, dan vraagt de app het opnieuw.
+• Elk stukje wordt daarna een tweede keer nagekeken: ontbrekende formules worden toegevoegd, verkeerd overgenomen formules verbeterd en verzonnen formules geschrapt.
+• Lukt een pagina echt niet, dan staat ze met naam in het resultaat ("niet gelezen: pagina ..."). Er wordt niets stil overgeslagen.
+• Stuurt u ook uw eigen lijst mee (foto, Word, tekst of getypt in het bericht), dan krijgt elke formule uit het boek een oordeel: juist, ontbreekt of anders. Formules in uw lijst die niet in het boek staan, worden ook gemeld.
+• Formules worden als echte wiskunde getoond (KaTeX), ook in gewone antwoorden.
+• Word-bestanden (.docx) en lange tekstbestanden (tot 60.000 tekens) worden nu gelezen. Andere bestandstypes geven een duidelijke melding.
+• Tijdens het lezen ziet u de voortgang en een Stop-knop. Het scherm blijft aan. Als Gemini niet bereikbaar is (bv. daglimiet), stopt Dextra en zegt welke pagina's nog ontbreken.
+• Achter de schermen: nieuw eindpunt /api/doc (altijd JSON, langer nadenken), 12 nieuwe tests voor het opdelen, samenvoegen en nakijken.
+
 ## 2026-12-10f
 
 • Geld is nu versleuteld: uw geldoverzicht gaat alleen nog versleuteld naar de server (AES-GCM met een sleutel uit uw wachtwoordzin). De server en Cloudflare kunnen het niet lezen.
