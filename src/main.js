@@ -1,6 +1,6 @@
 import base, { nieuws } from "./index.js";
 import { handlePush, tick } from "./push.js";
-import { mailList, mailRead, mailAccounts } from "./mail.js";
+import { mailList, mailRead, mailPart, mailAccounts } from "./mail.js";
 
 const VERSIE = "2026-12-10f";
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -328,10 +328,20 @@ export default {
         return J(out);
       } catch (e) { return J({ error: String((e && e.message) || e) }, 502); }
     }
-    if (u.pathname === "/api/mail" || u.pathname === "/api/mail/read") {
+    if (u.pathname === "/api/mail" || u.pathname === "/api/mail/read" || u.pathname === "/api/mail/part") {
       if (!env.DEXTRA_PIN) return J({ error: "DEXTRA_PIN ontbreekt in Cloudflare" }, 503);
       if (req.headers.get("x-pin") !== env.DEXTRA_PIN) return J({ error: "PIN onjuist" }, 401);
       try {
+        if (u.pathname === "/api/mail/part") {
+          // Bijlage als bestand. Gevaarlijke soorten (html, svg, xml) worden altijd als gewone download gegeven.
+          const p = await mailPart(env, u.searchParams.get("acc"), u.searchParams.get("uid"), u.searchParams.get("part"));
+          const safe = /^(image\/(jpeg|png|gif|webp|heic|heif|bmp)|application\/pdf|text\/plain|text\/calendar|audio\/[\w.+-]+|video\/[\w.+-]+)$/.test(p.type);
+          return new Response(p.bytes, { headers: {
+            "content-type": safe ? p.type : "application/octet-stream",
+            "content-disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(p.naam),
+            "x-content-type-options": "nosniff", "content-security-policy": "sandbox", "cache-control": "private, max-age=3600",
+          } });
+        }
         if (u.pathname === "/api/mail/read") return J(await mailRead(env, u.searchParams.get("acc"), u.searchParams.get("uid")));
         if (env.STATE && u.searchParams.get("live") !== "1") {
           const c = await env.STATE.get("mailcache");
