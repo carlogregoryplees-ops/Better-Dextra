@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14
+
+• Spellenkluis: uw spelfiches uit Google Drive (map Carlo) staan nu in Dextra. Open een spel en tik op "📄 Lees de spelfiche" om de volledige fiche te lezen, zonder Drive te openen.
+• Gekoppeld: Homo Universalis, Één-tegen-allen (met de volledige opdrachtenlijst), Strijd der rijken (bij het 4-teamsspel) en Ruige spelen (ook bij Dikke Berta en Krokodillengevecht).
+• Nieuw in de kluis, met fiche: Ruige spelen, Waterspelletjes en Avondsluiting met glowsticks. Ze worden één keer toegevoegd; verwijdert u er een, dan komt die niet terug.
+• Kaartjes met een fiche tonen "📄 fiche". De zoekbalk zoekt ook in de tekst van de fiches.
+• Onderaan elke fiche: knop om het origineel in Drive te openen.
+
 ## 2026-12-11
 
 • Dextra leest nu PDF's, ook volledige boeken. Stuur de PDF mee in de chat en vraag wat u nodig hebt, bijvoorbeeld "haal alle formules eruit".

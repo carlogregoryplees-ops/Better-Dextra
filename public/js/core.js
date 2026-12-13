@@ -8,7 +8,7 @@ en:{Dextra:"Dextra",Nieuws:"News",Taken:"Tasks",Mail:"Mail",Agenda:"Calendar",as
 var SUG={nl:["Wat staat er vandaag op het programma?","Voeg iets toe aan mijn agenda","Hoe is het weer vandaag?"],en:["What is on the schedule today?","Add something to my calendar","How is the weather today?"]};
 var X={nl:{Geheugen:"Geheugen",overview:"Overzicht",stand:"Stand",m_sarcastisch:"Sarcastisch",m_serieus:"Serieus",m_coach:"Coach",keepc:"Chat bewaren",reply:"Antwoord op dit bericht",due:"Deadline",ideas:"Ideeën voor Claude",vault:"Spelideeënkluis",push:"Meldingen"},en:{Geheugen:"Memory",overview:"Overview",stand:"Mode",m_sarcastisch:"Sarcastic",m_serieus:"Serious",m_coach:"Coach",keepc:"Keep chat",reply:"Reply to this message",due:"Deadline",ideas:"Ideas for Claude",vault:"Game vault",push:"Notifications"}};
 for(var XL in X)for(var XK in X[XL])T[XL][XK]=X[XL][XK];
-var CV="2026-12-10f";
+var CV="2026-12-14";
 var HOL=[["Herfstvakantie","2026-11-02","2026-11-08"],["Kerstvakantie","2026-12-21","2027-01-03"],["Krokusvakantie","2027-02-08","2027-02-14"],["Paasvakantie","2027-03-29","2027-04-11"],["Zomervakantie","2027-07-01","2027-08-31"]];
 var FD=[["Wapenstilstand","2026-11-11","2026-11-11"],["Dag van de Arbeid","2027-05-01","2027-05-01"],["Hemelvaart en brugdag","2027-05-06","2027-05-07"],["Pinkstermaandag","2027-05-17","2027-05-17"]];
 var MODEP={sarcastisch:"Tone: dry, concise, deadpan wit and light sarcasm. Wit comes from understatement and precise wording.",serieus:"Tone: serious, calm and focused. No jokes, no sarcasm, no small talk. Short and concrete.",coach:"Tone: encouraging coach. Practical and warm. Propose one small concrete next step (a short study task when a test is near, a project step during holidays). Light humour is allowed."};
@@ -38,6 +38,7 @@ function fixup(){
  (S.notes||[]).forEach(function(n){if(n&&!S.ideas.some(function(i){return i.t===n}))S.ideas.push({id:uid(),t:n,ts:Date.now(),c:false,d:false})});S.notes=[];
  if(!S.seeded.concert){S.seeded.concert=1;if(!S.events.some(function(e){return e.date==="2027-04-17"&&/concert/i.test(e.title)}))S.events.push({title:"Jaarlijks concert",date:"2027-04-17",time:"",end:"",place:""})}
  if(!S.seeded.vault){S.seeded.vault=1;SEED.forEach(function(g){if(!S.vault.some(function(v){return v.title===g.title}))S.vault.push(Object.assign({id:uid(),tags:[],mat:"",rules:"",note:"",dur:"",size:"",age:"",theme:"",wip:false,ts:Date.now()},g))})}
+ try{if(seedFiches())save()}catch(e){}
  var lim=Date.now()-7*864e5;S.chats=S.chats.filter(function(c){return c.keep||c.ts>lim});
  if(!S.wear)S.wear=JSON.parse(JSON.stringify(D.wear));if(!S.study)S.study=JSON.parse(JSON.stringify(D.study));["exams","sess","off","tight"].forEach(function(k){if(!S.study[k])S.study[k]=[]});if(!S.study.cap)S.study.cap={wd:90,we:180};
  if(!S.money)S.money=JSON.parse(JSON.stringify(D.money));["inc","fix","goals","tx"].forEach(function(k){if(!S.money[k])S.money[k]=[]});
